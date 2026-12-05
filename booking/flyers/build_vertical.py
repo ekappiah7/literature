@@ -225,7 +225,7 @@ def tiktok_thesis():
 <div class="ring abs" style="width:760px;height:760px;right:-380px;top:-300px"></div>
 <div class="tt-tag abs"><span class="dot"></span><span>JAKBRAIN Consult</span></div>
 <div class="flow abs">
-<div class="hook">Supervisor said<br><span class="mark">&ldquo;redo chapter three&rdquo;</span><br>again?</div>
+<div class="hook"><span class="l1">Supervisor said</span><br><span class="mark">&ldquo;redo chapter three&rdquo;</span><br><span class="l3">again?</span></div>
 <div class="answer"><div class="rule"></div>
   <p>We won't write it for you. <b>We sit with you until you can fix it yourself,</b> from proposal to defence.</p></div>
 <div class="chips">{chips}</div>
@@ -272,11 +272,11 @@ def tiktok_affiliate():
     inner = f"""
 <div class="ring abs" style="width:760px;height:760px;right:-380px;top:-300px;border-color:rgba(168,120,26,.45)"></div>
 <div class="tt-tag abs"><span class="dot"></span><span>JAKBRAIN Consult</span></div>
-<div class="hook abs">Your group chat could be paying <em>you.</em></div>
+<div class="hook abs"><span class="l1">Your group chat could be paying</span> <em>you.</em></div>
 <div class="chat abs">
-  <div><div class="who">Classmate</div>
+  <div class="msg1"><div class="who">Classmate</div>
     <div class="bubble in">Please who knows someone who can help me with chapter three? My defence is close.</div></div>
-  <div class="right"><div class="who">You</div>
+  <div class="right msg2"><div class="who">You</div>
     <div class="bubble out">Try JAKBRAIN Consult, they coach you through it.<span class="link">jakbrain.pythonanywhere.com/r/YOU</span></div></div>
 </div>
 <div class="notify abs"><div class="coin">10%</div><div><b>Commission earned</b><span>Paid to your MoMo wallet every month</span></div></div>
