@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Affiliate programme · {{ business_name }}{% endblock %}
-{% block content %}
-<section class="prose">
+{% block hero %}
+<section class="band" data-theme="plum"><div class="wrap">
+<div class="prose">
   <div class="eyebrow">Affiliate programme</div>
   <h1>Share your link. <em>Earn</em> on every booking.</h1>
   <p class="lead">Know classmates or friends working on a thesis or project? Share your personal link. When they book and pay through it, you earn a commission, paid straight to your mobile money wallet.</p>
@@ -9,9 +10,11 @@
     <a class="button" href="{{ url_for('partner.join') }}">Join the programme</a>
     <a class="button secondary" href="{{ url_for('partner.login') }}">Affiliate login</a>
   </div>
-</section>
-
-<ol class="steps" style="margin-top:40px">
+</div>
+</div></section>
+{% endblock %}
+{% block content %}
+<ol class="steps">
   <li><span class="n">01</span><strong>Join</strong><span class="t">Sign up with your mobile money details.{% if settings.approve_signups %} We review each application, usually within a day.{% endif %}</span></li>
   <li><span class="n">02</span><strong>Share your link</strong><span class="t">On WhatsApp, in class groups or anywhere students ask for help.</span></li>
   <li><span class="n">03</span><strong>Get paid</strong><span class="t">Every month by mobile money. Track every booking and payout in your dashboard.</span></li>

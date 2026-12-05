@@ -1,9 +1,13 @@
 {% extends "partner/_layout.html" %}
 {% block title %}Join the affiliate programme · {{ business_name }}{% endblock %}
-{% block content %}
+{% block hero %}
+<section class="band compact" data-theme="plum"><div class="wrap">
 <div class="eyebrow">Affiliate programme</div>
 <h1>Join and start <em>earning</em></h1>
 <p class="lead">Earn {{ settings.first_rate }}% on each student's first booking and {{ settings.repeat_rate }}% on their later bookings, paid to your mobile money. Read the <a href="{{ url_for('public.affiliate_info') }}">full terms</a>.</p>
+</div></section>
+{% endblock %}
+{% block content %}
 {% if error %}<div class="flash flash-error">{{ error }}</div>{% endif %}
 <form method="post" class="form">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">

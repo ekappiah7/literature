@@ -1,11 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Terms · {{ business_name }}{% endblock %}
-{% block content %}
-<article class="prose">
+{% block hero %}
+<section class="band compact" data-theme="plum"><div class="wrap">
 <div class="eyebrow">Terms</div>
 <h1>Terms of <em>service</em></h1>
-
-<h2>What we offer</h2>
+</div></section>
+{% endblock %}
+{% block content %}
+<article class="prose">
+<h2 style="margin-top:0">What we offer</h2>
 <p>{{ business_name }} provides coaching, guidance and feedback for students at any university or college, from undergraduate to PhD, who are working on a thesis, dissertation or project. This includes help with choosing a topic, research design, methods, data analysis, interpreting results, academic writing, referencing and defence preparation.</p>
 
 <h2>Academic integrity</h2>

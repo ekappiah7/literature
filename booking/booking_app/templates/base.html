@@ -1,4 +1,4 @@
-{%- set theme = theme | default('plum') -%}
+{%- set theme = theme | default('cream') -%}
 <!DOCTYPE html>
 <html lang="en-GB">
 <head>
@@ -6,14 +6,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Thesis and project work support · {{ business_name }}{% endblock %}</title>
 <meta name="description" content="One-on-one thesis and project work support from proposal to defence, for undergraduate to PhD students.">
-<meta name="theme-color" content="{{ '#F6EFDF' if theme == 'cream' else '#5A0B4D' }}">
+<meta name="theme-color" content="#5A0B4D">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body {% if theme == 'cream' %}data-theme="cream"{% endif %}>
-<div class="backdrop" aria-hidden="true"></div>
-<header class="site-header">
+<body data-theme="cream">
+<header class="site-header" data-theme="plum">
   <div class="wrap header-inner">
     <a class="wordmark" href="{{ url_for('public.index') }}" aria-label="{{ business_name }} home">
       <span class="wordmark-name">JAKBRAIN</span><span class="wordmark-sub">Consult</span>
@@ -28,17 +27,18 @@
     </nav>
   </div>
 </header>
+{% block hero %}{% endblock %}
 <main class="wrap">
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% for cat, msg in messages %}<div class="flash flash-{{ cat }}">{{ msg }}</div>{% endfor %}
   {% endwith %}
   {% block content %}{% endblock %}
 </main>
-<footer class="site-footer">
+<footer class="site-footer" data-theme="plum">
   <div class="wrap">
     <div class="footer-grid">
       <div>
-        <img src="{{ url_for('static', filename='logo-plum.png' if theme == 'cream' else 'logo-cream.png') }}" alt="JAKBRAIN">
+        <img src="{{ url_for('static', filename='logo-cream.png') }}" alt="JAKBRAIN">
       </div>
       <div>
         <div class="footer-label">WhatsApp</div>

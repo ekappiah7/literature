@@ -1,8 +1,12 @@
 {% extends "base.html" %}
 {% block title %}Payment · {{ business_name }}{% endblock %}
-{% block content %}
+{% block hero %}
+<section class="band compact" data-theme="plum"><div class="wrap">
 <div class="eyebrow">Payment</div>
 <h1>{{ payment.description }}</h1>
+</div></section>
+{% endblock %}
+{% block content %}
 {% if error %}<div class="flash flash-error">{{ error }}</div>{% endif %}
 <div class="panel form narrow">
   <p>For {{ student.name }}, booking number <span class="mono">{{ booking.id }}</span></p>

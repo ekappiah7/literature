@@ -1,9 +1,12 @@
 {% extends "partner/_layout.html" %}
 {% block title %}My referrals · {{ business_name }}{% endblock %}
-{% block content %}
+{% block hero %}
+<section class="band compact" data-theme="plum"><div class="wrap">
 <div class="eyebrow">Affiliate dashboard</div>
 <h1>Hello, <em>{{ affiliate.name.split(' ')[0] }}</em>.</h1>
-
+</div></section>
+{% endblock %}
+{% block content %}
 <div class="linkbox">
   <div class="eyebrow" style="margin-bottom:6px">Your referral link</div>
   <span class="link" id="link">{{ link }}</span>

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block content %}
+{% block hero %}
+<section class="band" data-theme="plum"><div class="wrap">
 <section class="hero">
   <div>
     <div class="eyebrow">Thesis and project work support</div>
@@ -19,9 +20,11 @@
     <span class="seal-rule"></span>
   </div>
 </section>
-
+</div></section>
+{% endblock %}
+{% block content %}
 <section id="services">
-  <h2>Services</h2>
+  <h2 style="margin-top:0">Services</h2>
   <div class="cards">
     {% for s in services %}
     <article class="card">
@@ -49,7 +52,7 @@
   <p class="integrity">We coach, explain and give feedback. We do not write theses or assignments for students, and the work you submit must be your own.</p>
 </section>
 
-<section class="cta-band">
+<section class="cta-band" data-theme="plum">
   <div>
     <h2>Know someone who needs this?</h2>
     <p>Share your own link and earn {{ settings.first_rate }}% on every booking it brings in, paid to your mobile money.</p>

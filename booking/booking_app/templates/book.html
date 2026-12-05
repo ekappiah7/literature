@@ -1,12 +1,16 @@
 {% extends "base.html" %}
 {% block title %}Book a session · {{ business_name }}{% endblock %}
-{% block content %}
+{% block hero %}
+<section class="band compact" data-theme="plum"><div class="wrap">
 <div class="eyebrow">Booking</div>
 <h1>Book a <em>session</em></h1>
 <p class="lead">Tell us what you need. After payment we confirm your session time on WhatsApp.</p>
 {% if referrer %}
   <p class="referral-note">You were referred by a friend.{% if referral_discount %} {{ referral_discount }}% comes off your first payment.{% endif %}</p>
 {% endif %}
+</div></section>
+{% endblock %}
+{% block content %}
 {% if error %}<div class="flash flash-error">{{ error }}</div>{% endif %}
 
 <form method="post" class="form">

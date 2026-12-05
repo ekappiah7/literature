@@ -1,8 +1,12 @@
 {% extends "partner/_layout.html" %}
 {% block title %}Affiliate login · {{ business_name }}{% endblock %}
-{% block content %}
+{% block hero %}
+<section class="band compact" data-theme="plum"><div class="wrap">
 <div class="eyebrow">Affiliates</div>
 <h1>Log in</h1>
+</div></section>
+{% endblock %}
+{% block content %}
 {% if error %}<div class="flash flash-error">{{ error }}</div>{% endif %}
 <form method="post" class="form narrow panel">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
