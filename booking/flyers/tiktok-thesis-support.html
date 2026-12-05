@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JAKBRAIN Consult · TikTok, thesis support</title><style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700;1,900&family=DM+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;600&display=swap');
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --plum: #5A0B4D; --plum-800: #47083D; --plum-900: #33052C; --plum-600: #6C1A5E;
+  --cream: #F6EFDF; --cream-50: #FCF8EF; --cream-200: #ECE1C9;
+  --gold: #D4A843; --gold-deep: #A8781A;
+  --ink: #1C1119; --ink-600: #5B4855; --mist: #DCC8D2;
+}
+body { background: #1C1119; min-height: 100vh; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.preview { width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; }
+.graphic { width: 1080px; height: 1920px; position: relative; overflow: hidden; flex: none; font-family: 'DM Sans', sans-serif; }
+body.export { background: none; display: block; }
+body.export .preview { width: auto; height: auto; display: block; }
+.graphic > * { position: relative; }
+.graphic > .abs { position: absolute; }
+.dots { position: absolute; inset: 0; background-image: radial-gradient(rgba(212,168,67,0.28) 1.4px, transparent 1.4px); background-size: 28px 28px; }
+.ring { position: absolute; border-radius: 50%; border: 1.5px solid rgba(212,168,67,0.5); }
+.wm-name { font-family: 'Playfair Display', serif; font-weight: 700; font-size: 46px; line-height: 1; }
+.wm-sub { font-weight: 600; font-size: 14px; letter-spacing: 0.42em; text-transform: uppercase; margin-top: 9px; }
+.eyebrow { display: flex; align-items: center; gap: 16px; font-weight: 600; font-size: 19px; letter-spacing: 0.26em; text-transform: uppercase; }
+.eyebrow::before { content: ""; width: 52px; height: 1.5px; background: var(--gold); flex: none; }
+.mono { font-family: 'JetBrains Mono', monospace; }
+.grain { position: absolute; inset: 0; pointer-events: none; filter: url(#grain); opacity: 0.05; background: #888; mix-blend-mode: multiply; }
+
+.graphic { background: var(--plum-900); color: var(--cream); }
+.glow { position: absolute; width: 1400px; height: 1400px; left: -500px; top: 200px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(108,26,94,0.9) 0%, rgba(51,5,44,0) 62%); }
+.tt-tag { position: absolute; left: 70px; top: 180px; display: flex; align-items: center; gap: 14px; }
+.tt-tag .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--gold); }
+.tt-tag span { font-weight: 700; font-size: 24px; letter-spacing: 0.24em; text-transform: uppercase; }
+.flow { position: absolute; left: 70px; right: 150px; top: 290px; display: flex; flex-direction: column; align-items: flex-start; }
+.hook { font-family: 'Playfair Display', serif; font-weight: 900; font-size: 120px; line-height: 1.0; letter-spacing: -0.035em; }
+.mark { display: inline-block; background: var(--cream); color: var(--plum); padding: 6px 26px 22px; border-radius: 18px; font-style: italic;
+  line-height: 1.0; margin: 22px 0 18px; transform: rotate(-1.5deg); box-shadow: 0 14px 34px rgba(0,0,0,0.3); }
+.answer { margin-top: 56px; }
+.answer p { font-family: 'Source Serif 4', serif; font-size: 44px; line-height: 1.32; color: var(--mist); }
+.answer p b { color: var(--cream); font-weight: 600; }
+.rule { width: 120px; height: 2px; background: var(--gold); margin-bottom: 34px; }
+.chips { margin-top: 34px; display: flex; flex-wrap: wrap; gap: 14px; }
+.chip { border: 1.5px solid rgba(212,168,67,0.7); border-radius: 999px; padding: 12px 24px; font-weight: 600; font-size: 25px; }
+.bio { margin-top: 40px; display: flex; align-items: center; gap: 18px; background: var(--cream);
+  color: var(--plum); border-radius: 999px; padding: 18px 34px 18px 30px; font-weight: 700; font-size: 32px; }
+.bio svg { flex: none; }
+.foot { position: absolute; left: 70px; right: 70px; bottom: 60px; display: flex; justify-content: space-between; align-items: flex-end;
+  color: var(--mist); opacity: 0.8; }
+</style></head>
+<body><div class="preview"><div class="graphic" id="graphic">
+
+<div class="glow abs"></div>
+<div class="dots" style="opacity:.35"></div>
+<div class="ring abs" style="width:760px;height:760px;right:-380px;top:-300px"></div>
+<div class="tt-tag abs"><span class="dot"></span><span>JAKBRAIN Consult</span></div>
+<div class="flow abs">
+<div class="hook">Supervisor said<br><span class="mark">&ldquo;redo chapter three&rdquo;</span><br>again?</div>
+<div class="answer"><div class="rule"></div>
+  <p>We won't write it for you. <b>We sit with you until you can fix it yourself,</b> from proposal to defence.</p></div>
+<div class="chips"><span class="chip">Proposal</span><span class="chip">Literature review</span><span class="chip">Methodology</span><span class="chip">Data analysis</span><span class="chip">Results</span><span class="chip">Defence prep</span></div>
+<div class="bio">Book a session: link in bio <svg viewBox="0 0 24 24" width="30" height="30"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+</div>
+<div class="foot abs"><div><div class="wm-name" style="font-size:38px;color:var(--cream)">JAKBRAIN</div>
+  <div class="wm-sub">Consult</div></div><div class="mono" style="font-size:22px">Undergrad to PhD</div></div>
+
+<div class="grain"></div>
+</div></div>
+<svg style="position:absolute;width:0;height:0;overflow:hidden"><defs><filter id="grain">
+<feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" stitchTiles="stitch"/>
+<feColorMatrix type="saturate" values="0"/></filter></defs></svg>
+<script>
+  if (location.hash === '#export') { document.body.classList.add('export'); }
+  else {
+    function fit() {
+      var g = document.getElementById('graphic');
+      g.style.transform = 'scale(' + Math.min(innerWidth / 1080, innerHeight / 1920) * 0.95 + ')';
+    }
+    addEventListener('resize', fit); fit();
+  }
+</script>
+</body></html>
