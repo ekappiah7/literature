@@ -1,0 +1,68 @@
+{% extends "partner/_layout.html" %}
+{% block title %}My referrals · {{ business_name }}{% endblock %}
+{% block content %}
+<div class="eyebrow">Affiliate dashboard</div>
+<h1>Hello, <em>{{ affiliate.name.split(' ')[0] }}</em>.</h1>
+
+<div class="linkbox">
+  <div class="eyebrow" style="margin-bottom:6px">Your referral link</div>
+  <span class="link" id="link">{{ link }}</span>
+  <div class="actions">
+    <a class="button small" href="{{ share_url }}" target="_blank" rel="noopener">Share on WhatsApp</a>
+    <button class="button small secondary" type="button" onclick="navigator.clipboard.writeText('{{ link }}').then(()=>{this.textContent='Copied'})">Copy link</button>
+    <button class="button small secondary" type="button" id="copymsg">Copy message</button>
+  </div>
+  <textarea id="sharetext" hidden>{{ share_text }}</textarea>
+</div>
+
+<div class="stats">
+  <div class="stat"><span class="stat-num">{{ affiliate.clicks }}</span><span class="stat-label">Visits through your link</span></div>
+  <div class="stat"><span class="stat-num">{{ balance.students_paid }}</span><span class="stat-label">Students who booked and paid</span></div>
+  <div class="stat"><span class="stat-num">{{ balance.payable|money }}</span><span class="stat-label">Payable on the {{ settings.payout_day|ordinal }}</span></div>
+  <div class="stat"><span class="stat-num">{{ balance.on_hold|money }}</span><span class="stat-label">On hold for {{ settings.hold_days }} days</span></div>
+  <div class="stat"><span class="stat-num">{{ (balance.paid_out + balance.processing)|money }}</span><span class="stat-label">Paid to you so far</span></div>
+</div>
+<p class="muted">Payouts go to {{ affiliate.momo_network }} {{ affiliate.momo_number }} ({{ affiliate.momo_name }}) once your payable total reaches GHS {{ settings.min_payout }}. <a href="{{ url_for('partner.profile') }}">Change payout details</a></p>
+
+<h2>Bookings from your link</h2>
+{% if commissions %}
+<div class="table-scroll">
+<table class="apa">
+  <thead><tr><th>Date</th><th>Student</th><th>Booking</th><th class="num">Commission</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for c in commissions %}
+    <tr>
+      <td>{{ c.paid_at|day }}</td>
+      <td>{{ initials(c.student_name) }}</td>
+      <td>{{ 'First booking' if c.kind == 'first' else 'Later booking' }}, {{ c.rate|round(1) }}%</td>
+      <td class="num">{{ c.amount_pesewas|money }}</td>
+      <td>{% if c.status == 'pending' %}{{ 'Payable' if c.eligible_at <= now else 'On hold until ' ~ c.eligible_at|day }}{% elif c.status == 'processing' %}Being paid{% elif c.status == 'void' %}Cancelled (refunded){% else %}Paid{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p>No bookings yet. Share your link to get started.</p>
+{% endif %}
+
+<h2>Payouts</h2>
+{% if payouts %}
+<table class="apa">
+  <thead><tr><th>Date</th><th class="num">Amount</th><th>Status</th><th>Reference</th></tr></thead>
+  <tbody>
+  {% for p in payouts %}
+    <tr><td>{{ p.paid_at|day }}</td><td class="num">{{ p.amount_pesewas|money }}</td>
+      <td>{{ {'paid': 'Sent', 'processing': 'Being sent', 'failed': 'Failed, will be retried'}[p.status] }}</td>
+      <td class="mono">{{ p.momo_reference or p.reference or '' }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p>No payouts yet.</p>{% endif %}
+<script>
+document.getElementById('copymsg').addEventListener('click', function () {
+  var b = this;
+  navigator.clipboard.writeText(document.getElementById('sharetext').value).then(function () { b.textContent = 'Copied'; });
+});
+</script>
+{% endblock %}

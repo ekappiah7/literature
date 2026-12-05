@@ -3,6 +3,7 @@ import os
 import secrets
 from pathlib import Path
 
+import click
 from flask import Flask, abort, request, session
 
 from . import db as dbmod
@@ -17,7 +18,30 @@ def _ordinal(n):
     return f"{n}{suffix}"
 
 
+def load_env_file(path):
+    """Read KEY=value lines from a .env file into the environment, without overriding."""
+    if not path.exists():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            key, value = line.split("=", 1)
+            os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+
+def contact_numbers(text):
+    """'+233 54 773 1077 / +233 27 763 0506' -> list of (display, wa.me number)."""
+    out = []
+    for part in (text or "").replace(",", "/").split("/"):
+        part = part.strip()
+        if part:
+            out.append((part, "233" + logic.normalize_phone(part)[1:]))
+    return out
+
+
 def create_app(test_config=None):
+    if not test_config:
+        load_env_file(Path(__file__).resolve().parent.parent / ".env")
     app = Flask(__name__, instance_relative_config=True)
     Path(app.instance_path).mkdir(parents=True, exist_ok=True)
     app.config.update(
@@ -25,9 +49,9 @@ def create_app(test_config=None):
         ADMIN_PASSWORD=os.environ.get("ADMIN_PASSWORD", ""),
         PAYSTACK_SECRET_KEY=os.environ.get("PAYSTACK_SECRET_KEY", ""),
         BASE_URL=os.environ.get("BASE_URL", "").rstrip("/"),
-        BUSINESS_NAME=os.environ.get("BUSINESS_NAME", "Thesis Support Services"),
-        CONTACT_PHONE=os.environ.get("CONTACT_PHONE", ""),
-        CONTACT_EMAIL=os.environ.get("CONTACT_EMAIL", ""),
+        BUSINESS_NAME=os.environ.get("BUSINESS_NAME", "JAKBRAIN Consult"),
+        CONTACT_PHONE=os.environ.get("CONTACT_PHONE", "+233 54 773 1077 / +233 27 763 0506"),
+        CONTACT_EMAIL=os.environ.get("CONTACT_EMAIL", "jakbrain2121@gmail.com"),
         DATABASE_PATH=os.environ.get("DATABASE_PATH", os.path.join(app.instance_path, "booking.db")),
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
@@ -60,6 +84,8 @@ def create_app(test_config=None):
             "csrf_token": csrf_token,
             "business_name": app.config["BUSINESS_NAME"],
             "contact_phone": app.config["CONTACT_PHONE"],
+            "contact_numbers": contact_numbers(app.config["CONTACT_PHONE"]),
+            "is_partner": bool(session.get("affiliate_id")),
             "contact_email": app.config["CONTACT_EMAIL"],
             "is_admin": session.get("admin") is True,
         }
@@ -72,10 +98,33 @@ def create_app(test_config=None):
     app.jinja_env.globals["BOOKING_STATUSES"] = logic.BOOKING_STATUSES
 
     from .admin import bp as admin_bp
+    from .partner import bp as partner_bp
     from .public import bp as public_bp
 
     app.register_blueprint(public_bp)
     app.register_blueprint(admin_bp)
+    app.register_blueprint(partner_bp)
+
+    @app.cli.command("pay-affiliates")
+    @click.option("--now", "force", is_flag=True, help="Pay today even if it is not the payout day.")
+    def pay_affiliates(force):
+        """Pay every affiliate who is due, through Paystack. Run it daily as a scheduled task."""
+        from . import payouts
+        from .db import get_db
+        settings = logic.get_settings(get_db())
+        today = logic.utcnow().day
+        if not force:
+            if int(settings.get("auto_payouts", 0)) != 1:
+                click.echo("Automatic payouts are off (Admin, Settings). Nothing done.")
+                return
+            if today != int(settings.get("payout_day", 5)):
+                click.echo(f"Today is not payout day (the {_ordinal(settings.get('payout_day', 5))}). Nothing done.")
+                return
+        results = payouts.pay_all_due(get_db(), app.config["BUSINESS_NAME"])
+        if not results:
+            click.echo("Nobody is due a payout.")
+        for name, message in results:
+            click.echo(f"{name}: {message}")
 
     @app.errorhandler(400)
     @app.errorhandler(404)

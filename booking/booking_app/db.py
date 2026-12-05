@@ -125,28 +125,31 @@ DEFAULT_SETTINGS = {
     "payout_day": "5",           # day of the month payouts are made
     "cookie_days": "60",         # how long a referral link is remembered
     "referral_discount": "0",    # % off a referred student's first payment
+    "approve_signups": "1",      # 1: new affiliates wait for approval, 0: approved at once
+    "auto_payouts": "0",         # 1: the daily payout task pays everyone due through Paystack
 }
 
-# Placeholder services. Change names, descriptions and prices in Admin, Services.
+# Starting services, matching the Thesis Support flyer. Prices are placeholders:
+# change them in Admin, Services.
 DEFAULT_SERVICES = [
-    ("Topic and proposal coaching",
-     "One to one session to sharpen your research topic, problem statement, "
-     "objectives and proposal structure. About 60 minutes.", 30000),
-    ("Methodology and research design consultation",
-     "Guidance on study design, sampling, sample size, data collection tools "
-     "and ethics. About 60 minutes.", 40000),
-    ("Data analysis guidance (SPSS, Stata or R)",
-     "We work through your analysis plan and run it together, so you can "
-     "explain every result at your defence. Up to two sessions.", 60000),
-    ("Results and discussion feedback",
-     "Written comments on your results and discussion chapters, with a "
-     "follow up session to go through them.", 40000),
-    ("Proofreading and APA 7 formatting check (one chapter)",
-     "Language, consistency, tables, figures, citations and references "
-     "checked against APA 7, with tracked comments.", 25000),
-    ("Defence preparation (mock defence)",
-     "A mock defence with likely questions and feedback on your slides and "
-     "answers. About 90 minutes.", 30000),
+    ("Topic and proposal",
+     "One-on-one sessions to sharpen your topic, problem statement, objectives and "
+     "proposal structure, so you can defend every choice.", 30000),
+    ("Literature review",
+     "How to search, organise and synthesise the literature, with feedback on your "
+     "draft review and referencing.", 35000),
+    ("Methodology and design",
+     "Study design, sampling, sample size, data collection tools and ethics, explained "
+     "and checked against your objectives.", 40000),
+    ("Data analysis",
+     "We plan and run your analysis together in SPSS, Stata or R, so you can explain "
+     "every result at your defence.", 60000),
+    ("Results and discussion",
+     "Feedback on presenting your findings in tables and figures and discussing them "
+     "against the literature.", 40000),
+    ("Editing and defence preparation",
+     "Language and APA 7 checks with tracked comments, then a mock defence with likely "
+     "questions and feedback.", 35000),
 ]
 
 
@@ -169,10 +172,43 @@ def close_db(_exc=None):
         conn.close()
 
 
+# Columns added after stage one. Existing databases gain them on start-up.
+MIGRATIONS = {
+    "affiliates": [
+        ("approval", "TEXT NOT NULL DEFAULT 'approved'"),   # approved, pending, rejected
+        ("institution", "TEXT NOT NULL DEFAULT ''"),
+        ("how_share", "TEXT NOT NULL DEFAULT ''"),
+        ("password_hash", "TEXT NOT NULL DEFAULT ''"),
+        ("reset_token", "TEXT"),
+        ("reset_expires", "TEXT"),
+        ("recipient_code", "TEXT NOT NULL DEFAULT ''"),     # Paystack transfer recipient
+        ("recipient_for", "TEXT NOT NULL DEFAULT ''"),      # MoMo details the recipient was made for
+    ],
+    "payouts": [
+        ("method", "TEXT NOT NULL DEFAULT 'manual'"),       # manual, paystack
+        ("status", "TEXT NOT NULL DEFAULT 'paid'"),         # paid, processing, failed
+        ("reference", "TEXT"),
+        ("transfer_code", "TEXT NOT NULL DEFAULT ''"),
+        ("failure_reason", "TEXT NOT NULL DEFAULT ''"),
+    ],
+}
+
+
+def migrate(conn):
+    for table, columns in MIGRATIONS.items():
+        have = {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}
+        for name, definition in columns:
+            if name not in have:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_affiliates_email ON affiliates(email)")
+    conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_payouts_reference ON payouts(reference)")
+
+
 def init_db(path, now):
     conn = connect(path)
     try:
         conn.executescript(SCHEMA)
+        migrate(conn)
         for key, value in DEFAULT_SETTINGS.items():
             conn.execute("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)", (key, value))
         if conn.execute("SELECT COUNT(*) FROM services").fetchone()[0] == 0:

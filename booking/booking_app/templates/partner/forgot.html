@@ -1,0 +1,9 @@
+{% extends "partner/_layout.html" %}
+{% block content %}
+<div class="eyebrow">Affiliates</div>
+<h1>{% if expired %}This link has expired{% else %}Forgot your password?{% endif %}</h1>
+<div class="panel prose">
+  <p>{% if expired %}Password links work once and only for 48 hours.{% endif %} Message us on WhatsApp from the number on your affiliate account and we will send you a new link to set your password.</p>
+  <p class="footer-value">{% for display, wa in contact_numbers %}<a href="https://wa.me/{{ wa }}" target="_blank" rel="noopener">{{ display }}</a><br>{% endfor %}</p>
+</div>
+{% endblock %}

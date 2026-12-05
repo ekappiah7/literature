@@ -1,6 +1,7 @@
-{% extends "base.html" %}
+{% extends "admin/_layout.html" %}
 {% block title %}Admin login{% endblock %}
 {% block content %}
+<div class="eyebrow">Admin</div>
 <h1>Admin login</h1>
 {% if not configured %}
   <div class="flash flash-error">No admin password is set. Set the ADMIN_PASSWORD environment variable and restart the site.</div>

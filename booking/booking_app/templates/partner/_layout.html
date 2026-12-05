@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% set theme = 'cream' %}
+{% block title %}Affiliates · {{ business_name }}{% endblock %}
+{% block nav %}
+  {% if is_partner %}
+    <a href="{{ url_for('partner.dashboard') }}">My referrals</a>
+    <a href="{{ url_for('partner.profile') }}">Payout details</a>
+    <a href="{{ url_for('public.affiliate_info') }}">Terms</a>
+    <form method="post" action="{{ url_for('partner.logout') }}" class="inline">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <button class="linklike" type="submit">Log out</button>
+    </form>
+  {% else %}
+    <a href="{{ url_for('public.affiliate_info') }}">How it works</a>
+    <a href="{{ url_for('partner.login') }}">Log in</a>
+    <a href="{{ url_for('partner.join') }}" class="button small">Join</a>
+  {% endif %}
+{% endblock %}

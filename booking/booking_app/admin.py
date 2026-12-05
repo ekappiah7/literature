@@ -8,7 +8,7 @@ from functools import wraps
 from flask import (Blueprint, Response, abort, current_app, flash, redirect,
                    render_template, request, session, url_for)
 
-from . import logic
+from . import logic, payouts
 from .db import get_db
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
@@ -72,8 +72,13 @@ def dashboard():
            JOIN students s ON s.id = b.student_id LEFT JOIN affiliates a ON a.id = b.affiliate_id
            WHERE b.status != 'awaiting_payment' ORDER BY b.id DESC LIMIT 8"""
     ).fetchall()
-    return render_template("admin/dashboard.html", totals=totals, balances=balances,
-                           recent=recent, settings=settings)
+    pending = db.execute("SELECT COUNT(*) FROM affiliates WHERE approval = 'pending'").fetchone()[0]
+    recent_payouts = db.execute(
+        """SELECT po.*, a.name FROM payouts po JOIN affiliates a ON a.id = po.affiliate_id
+           ORDER BY po.id DESC LIMIT 6""").fetchall()
+    return render_template("admin/dashboard.html", totals=totals, balances=balances, recent=recent,
+                           settings=settings, pending=pending, recent_payouts=recent_payouts,
+                           paystack_ready=bool(current_app.config["PAYSTACK_SECRET_KEY"]))
 
 
 @bp.route("/affiliates/<int:affiliate_id>/payout", methods=["POST"])
@@ -86,6 +91,29 @@ def payout(affiliate_id):
     except logic.BookingError as exc:
         flash(str(exc), "error")
     return redirect(request.form.get("back") or url_for("admin.dashboard"))
+
+
+@bp.route("/affiliates/<int:affiliate_id>/paystack-payout", methods=["POST"])
+@admin_required
+def paystack_payout(affiliate_id):
+    try:
+        _pid, total, status = payouts.pay_with_paystack(get_db(), affiliate_id, current_app.config["BUSINESS_NAME"])
+        flash(f"{logic.fmt_money(total)} sent through Paystack"
+              f"{'.' if status == 'paid' else '. Paystack will confirm it shortly.'}", "ok")
+    except logic.BookingError as exc:
+        flash(str(exc), "error")
+    return redirect(request.form.get("back") or url_for("admin.dashboard"))
+
+
+@bp.route("/pay-all", methods=["POST"])
+@admin_required
+def pay_all():
+    results = payouts.pay_all_due(get_db(), current_app.config["BUSINESS_NAME"])
+    if not results:
+        flash("Nobody is due a payout right now.", "ok")
+    for name, message in results:
+        flash(f"{name}: {message}", "error" if message.startswith("Not paid") else "ok")
+    return redirect(url_for("admin.dashboard"))
 
 
 # Bookings
@@ -205,9 +233,14 @@ def affiliate_form(affiliate_id=None):
                               momo_network = ?, momo_name = ?, code = ?, active = ?, notes = ? WHERE id = ?""",
                            fields + (affiliate_id,))
             else:
+                if fields[1] and db.execute("SELECT 1 FROM affiliates WHERE email = ?", (fields[1],)).fetchone():
+                    error = "Another affiliate already uses this email address."
+                    return render_template("admin/affiliate_form.html", affiliate=None, form=form, error=error,
+                                           networks=logic.MOMO_NETWORKS, history=[], payouts=[],
+                                           password_link=None, now="", base_url=_base_url())
                 db.execute("""INSERT INTO affiliates (name, email, phone, momo_number, momo_network,
-                              momo_name, code, active, notes, created_at)
-                              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""", fields + (logic.iso(logic.utcnow()),))
+                              momo_name, code, active, notes, created_at, approval)
+                              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved')""", fields + (logic.iso(logic.utcnow()),))
             db.commit()
             flash(f"Affiliate saved. Their link is {_base_url()}/r/{code}", "ok")
             return redirect(url_for("admin.affiliates"))
@@ -218,13 +251,45 @@ def affiliate_form(affiliate_id=None):
                FROM commissions c JOIN payments p ON p.id = c.payment_id
                JOIN bookings b ON b.id = p.booking_id JOIN students s ON s.id = b.student_id
                WHERE c.affiliate_id = ? ORDER BY c.id DESC""", (affiliate_id,)).fetchall()
-    payouts = []
+    payout_rows = []
     if affiliate:
-        payouts = db.execute("SELECT * FROM payouts WHERE affiliate_id = ? ORDER BY id DESC",
+        payout_rows = db.execute("SELECT * FROM payouts WHERE affiliate_id = ? ORDER BY id DESC",
                              (affiliate_id,)).fetchall()
     return render_template("admin/affiliate_form.html", affiliate=affiliate, form=form, error=error,
-                           networks=logic.MOMO_NETWORKS, history=history, payouts=payouts,
+                           networks=logic.MOMO_NETWORKS, history=history, payouts=payout_rows,
+                           password_link=session.pop("password_link", None),
                            now=logic.iso(logic.utcnow()), base_url=_base_url())
+
+
+@bp.route("/affiliates/<int:affiliate_id>/approval", methods=["POST"])
+@admin_required
+def affiliate_approval(affiliate_id):
+    db = get_db()
+    decision = request.form.get("decision")
+    affiliate = db.execute("SELECT * FROM affiliates WHERE id = ?", (affiliate_id,)).fetchone()
+    if affiliate is None:
+        abort(404, "No such affiliate.")
+    if decision == "approve":
+        db.execute("UPDATE affiliates SET approval = 'approved', active = 1 WHERE id = ?", (affiliate_id,))
+        flash(f"{affiliate['name']} approved. Let them know on WhatsApp that they can log in at "
+              f"{_base_url()}/partner/login", "ok")
+    elif decision == "reject":
+        db.execute("UPDATE affiliates SET approval = 'rejected', active = 0 WHERE id = ?", (affiliate_id,))
+        flash(f"{affiliate['name']}'s application was declined.", "ok")
+    db.commit()
+    return redirect(request.form.get("back") or url_for("admin.affiliates"))
+
+
+@bp.route("/affiliates/<int:affiliate_id>/password-link", methods=["POST"])
+@admin_required
+def affiliate_password_link(affiliate_id):
+    db = get_db()
+    if not db.execute("SELECT 1 FROM affiliates WHERE id = ?", (affiliate_id,)).fetchone():
+        abort(404, "No such affiliate.")
+    token = logic.create_reset_token(db, affiliate_id)
+    session["password_link"] = f"{_base_url()}{url_for('partner.set_password', token=token)}"
+    flash("Password link created. Send it to the affiliate on WhatsApp; it works once and for 48 hours.", "ok")
+    return redirect(url_for("admin.affiliate_form", affiliate_id=affiliate_id))
 
 
 # Services
@@ -268,6 +333,8 @@ SETTING_FIELDS = [
     ("payout_day", "Day of the month payouts are made", 1, 28),
     ("cookie_days", "Days a referral link is remembered on the student's phone or computer", 1, 365),
     ("referral_discount", "Discount for a referred student's first payment (%), 0 for none", 0, 50),
+    ("approve_signups", "New affiliates need your approval before their link works (1 yes, 0 no)", 0, 1),
+    ("auto_payouts", "Pay everyone due through Paystack automatically on payout day (1 yes, 0 no)", 0, 1),
 ]
 
 

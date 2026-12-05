@@ -1,6 +1,7 @@
-{% extends "base.html" %}
+{% extends "admin/_layout.html" %}
 {% block title %}Bookings{% endblock %}
 {% block content %}
+<div class="eyebrow">Admin</div>
 <h1>Bookings</h1>
 <form method="get" class="filters">
   <select name="status" onchange="this.form.submit()">

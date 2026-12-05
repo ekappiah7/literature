@@ -1,7 +1,11 @@
-{% extends "base.html" %}
-{% block title %}Dashboard{% endblock %}
+{% extends "admin/_layout.html" %}
+{% block title %}Dashboard · {{ business_name }}{% endblock %}
 {% block content %}
+<div class="eyebrow">Admin</div>
 <h1>Dashboard</h1>
+{% if pending %}
+  <div class="flash">{{ pending }} affiliate application{{ 's' if pending != 1 }} waiting for review. <a href="{{ url_for('admin.affiliates') }}">Review now</a></div>
+{% endif %}
 <div class="stats">
   <div class="stat"><span class="stat-num">{{ totals.paid_bookings }}</span><span class="stat-label">Paid bookings</span></div>
   <div class="stat"><span class="stat-num">{{ totals.open_bookings }}</span><span class="stat-label">Still to deliver</span></div>
@@ -9,12 +13,21 @@
   <div class="stat"><span class="stat-num">{{ totals.referred_bookings }}</span><span class="stat-label">Bookings from referrals</span></div>
 </div>
 
-<h2>Commissions</h2>
-<p class="muted">Payable means the {{ settings.hold_days }} day hold has passed. Pay by MoMo, then record the payout here with its transaction ID. Minimum payout {{ (settings.min_payout * 100)|int|money }}.</p>
+<div class="page-head">
+  <h2>Commissions</h2>
+  {% if paystack_ready %}
+  <form method="post" action="{{ url_for('admin.pay_all') }}" onsubmit="return confirm('Send every affiliate who is due their payout through Paystack now?')">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <button class="button small" type="submit">Pay everyone due through Paystack</button>
+  </form>
+  {% endif %}
+</div>
+<p class="muted">Payable means the {{ settings.hold_days }} day hold has passed. Minimum payout {{ (settings.min_payout * 100)|int|money }}. Automatic payouts on the {{ settings.payout_day|ordinal }} are {{ 'on' if settings.auto_payouts else 'off' }} (Settings). To pay by hand instead, send the MoMo yourself and record its transaction ID.</p>
 {% set owed = balances|selectattr('payable')|list + balances|rejectattr('payable')|selectattr('on_hold')|list %}
 {% if owed %}
+<div class="table-scroll">
 <table class="apa">
-  <thead><tr><th>Affiliate</th><th>MoMo</th><th class="num">Payable</th><th class="num">On hold</th><th>Record payout</th></tr></thead>
+  <thead><tr><th>Affiliate</th><th>MoMo</th><th class="num">Payable</th><th class="num">On hold</th><th>Pay</th></tr></thead>
   <tbody>
   {% for a in owed %}
     <tr>
@@ -23,20 +36,43 @@
       <td class="num">{{ a.payable|money }}</td>
       <td class="num">{{ a.on_hold|money }}</td>
       <td>
-        {% if a.payable >= settings.min_payout * 100 %}
-        <form method="post" action="{{ url_for('admin.payout', affiliate_id=a.id) }}" class="inline-form">
-          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-          <input name="momo_reference" placeholder="MoMo transaction ID" required>
-          <button class="button small" type="submit">Paid</button>
-        </form>
-        {% else %}<span class="muted">Below minimum</span>{% endif %}
+        {% if a.payable and a.payable >= settings.min_payout * 100 %}
+          <div class="actions">
+          {% if paystack_ready %}
+          <form method="post" action="{{ url_for('admin.paystack_payout', affiliate_id=a.id) }}" class="inline">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button class="button tiny" type="submit">Send by Paystack</button>
+          </form>
+          {% endif %}
+          <form method="post" action="{{ url_for('admin.payout', affiliate_id=a.id) }}" class="inline-form">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <input name="momo_reference" placeholder="MoMo transaction ID" required>
+            <button class="linklike" type="submit">Record manual payment</button>
+          </form>
+          </div>
+        {% else %}<span class="muted">Below minimum or on hold</span>{% endif %}
       </td>
     </tr>
   {% endfor %}
   </tbody>
 </table>
+</div>
 {% else %}
-<p>Nothing is payable right now.</p>
+<p>No commission is owed right now.</p>
+{% endif %}
+
+{% if recent_payouts %}
+<h2>Recent payouts</h2>
+<table class="apa">
+  <thead><tr><th>Date</th><th>Affiliate</th><th class="num">Amount</th><th>Method</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for p in recent_payouts %}
+    <tr><td>{{ p.paid_at|day }}</td><td>{{ p.name }}</td><td class="num">{{ p.amount_pesewas|money }}</td>
+      <td>{{ 'Paystack' if p.method == 'paystack' else 'Manual MoMo' }}<br><span class="muted mono">{{ p.momo_reference or p.reference or '' }}</span></td>
+      <td>{{ p.status|capitalize }}{% if p.failure_reason %}<br><span class="muted">{{ p.failure_reason }}</span>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
 {% endif %}
 
 <h2>Latest paid bookings</h2>

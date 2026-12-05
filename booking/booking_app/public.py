@@ -5,7 +5,7 @@ import logging
 from flask import (Blueprint, abort, current_app, g, redirect, render_template,
                    request, url_for)
 
-from . import REF_COOKIE, logic, paystack
+from . import REF_COOKIE, logic, paystack, payouts
 from .db import get_db
 
 bp = Blueprint("public", __name__)
@@ -48,7 +48,8 @@ def _base_url():
 
 def _referral_context():
     settings = logic.get_settings(get_db())
-    return {"referrer": g.referrer, "referral_discount": settings.get("referral_discount", 0)}
+    return {"referrer": g.referrer, "referral_discount": settings.get("referral_discount", 0),
+            "settings": settings}
 
 
 # Pages
@@ -174,6 +175,8 @@ def paystack_webhook():
             logic.confirm_payment(get_db(), reference, data)
         except logic.BookingError as exc:
             log.warning("Webhook for %s not applied: %s", reference, exc)
+    elif event.get("event", "").startswith("transfer."):
+        payouts.handle_transfer_event(get_db(), event["event"], event.get("data") or {})
     return "", 200
 
 

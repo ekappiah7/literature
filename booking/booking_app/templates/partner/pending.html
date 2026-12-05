@@ -1,0 +1,9 @@
+{% extends "partner/_layout.html" %}
+{% block content %}
+<div class="eyebrow">Application received</div>
+<h1>Thank you, <em>{{ affiliate.name.split(' ')[0] }}</em>.</h1>
+<div class="panel prose">
+  <p>We review every application, usually within one working day. We will message you on WhatsApp at {{ affiliate.phone }} once yours is approved. You can then log in with {{ affiliate.email }} to get your referral link.</p>
+</div>
+<a class="button secondary" href="{{ url_for('public.index') }}">Back to the home page</a>
+{% endblock %}

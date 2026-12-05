@@ -1,9 +1,28 @@
-{% extends "base.html" %}
-{% block title %}{{ affiliate.name if affiliate else 'New affiliate' }}{% endblock %}
+{% extends "admin/_layout.html" %}
+{% block title %}{{ affiliate.name if affiliate else 'New affiliate' }} · {{ business_name }}{% endblock %}
 {% block content %}
+<div class="eyebrow">Affiliate</div>
 <h1>{{ affiliate.name if affiliate else 'New affiliate' }}</h1>
 {% if affiliate %}
-  <p>Referral link: <input class="copy wide" readonly value="{{ base_url }}/r/{{ affiliate.code }}" onclick="this.select()"></p>
+  {% if affiliate.approval == 'pending' %}
+  <div class="flash">This person applied on {{ affiliate.created_at|day }} and is waiting for approval.
+    <form method="post" action="{{ url_for('admin.affiliate_approval', affiliate_id=affiliate.id) }}" class="inline">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="decision" value="approve">
+      <input type="hidden" name="back" value="{{ request.path }}">
+      <button class="button tiny" type="submit">Approve</button>
+    </form>
+  </div>
+  {% endif %}
+  <div class="panel">
+    <p>Referral link: <input class="copy wide" readonly value="{{ base_url }}/r/{{ affiliate.code }}" onclick="this.select()"></p>
+    {% if affiliate.institution or affiliate.how_share %}<p class="muted">{{ affiliate.institution }}{% if affiliate.how_share %} · Shares on: {{ affiliate.how_share }}{% endif %}</p>{% endif %}
+    <p class="muted">Login: {{ 'has a password' if affiliate.password_hash else 'no password yet' }}. A password link lets them set or reset it; send it on WhatsApp.</p>
+    <form method="post" action="{{ url_for('admin.affiliate_password_link', affiliate_id=affiliate.id) }}" class="inline">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <button class="button tiny secondary" type="submit">Create password link</button>
+    </form>
+    {% if password_link %}<p style="margin-top:12px"><input class="copy wide" readonly value="{{ password_link }}" onclick="this.select()"></p>{% endif %}
+  </div>
 {% endif %}
 {% if error %}<div class="flash flash-error">{{ error }}</div>{% endif %}
 <form method="post" class="form">
@@ -40,7 +59,7 @@
       <td class="num">{{ c.base_pesewas|money }}</td>
       <td class="num">{{ c.rate|round(1) }}%</td>
       <td class="num">{{ c.amount_pesewas|money }}</td>
-      <td>{% if c.status == 'pending' %}{{ 'Payable' if c.eligible_at <= now else 'On hold until ' ~ c.eligible_at|day }}{% elif c.status == 'void' %}Cancelled (refund){% else %}Paid{% endif %}</td>
+      <td>{% if c.status == 'pending' %}{{ 'Payable' if c.eligible_at <= now else 'On hold until ' ~ c.eligible_at|day }}{% elif c.status == 'void' %}Cancelled (refund){% elif c.status == 'processing' %}Being paid{% else %}Paid{% endif %}</td>
     </tr>
   {% endfor %}
   </tbody>
@@ -50,10 +69,10 @@
 <h2>Payouts</h2>
 {% if payouts %}
 <table class="apa">
-  <thead><tr><th>Date</th><th class="num">Amount</th><th>MoMo reference</th><th>Note</th></tr></thead>
+  <thead><tr><th>Date</th><th class="num">Amount</th><th>Method</th><th>Reference</th><th>Status</th></tr></thead>
   <tbody>
   {% for p in payouts %}
-    <tr><td>{{ p.paid_at|day }}</td><td class="num">{{ p.amount_pesewas|money }}</td><td>{{ p.momo_reference }}</td><td>{{ p.note }}</td></tr>
+    <tr><td>{{ p.paid_at|day }}</td><td class="num">{{ p.amount_pesewas|money }}</td><td>{{ 'Paystack' if p.method == 'paystack' else 'Manual MoMo' }}</td><td class="mono">{{ p.momo_reference or p.reference or '' }}</td><td>{{ p.status|capitalize }}{% if p.failure_reason %}<br><span class="muted">{{ p.failure_reason }}</span>{% endif %}</td></tr>
   {% endfor %}
   </tbody>
 </table>

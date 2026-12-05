@@ -1,12 +1,23 @@
 {% extends "base.html" %}
 {% block content %}
 <section class="hero">
-  <h1>Thesis support that keeps the work yours</h1>
-  <p class="lead">One to one coaching for undergraduate and postgraduate students, from choosing a topic to defending your work. Book a session, pay securely with mobile money or card, and we will confirm your time on WhatsApp.</p>
-  {% if referrer %}
-    <p class="referral-note">A friend referred you.{% if referral_discount %} You get {{ referral_discount }}% off your first payment.{% endif %}</p>
-  {% endif %}
-  <a class="button" href="{{ url_for('public.book') }}">Book a session</a>
+  <div>
+    <div class="eyebrow">Thesis and project work support</div>
+    <h1>Stuck on your thesis? <em>Let's</em> get it moving.</h1>
+    <p class="lead">One-on-one guidance from proposal to defence, so you understand every chapter you submit. For students at any university or college, from undergraduate to PhD.</p>
+    {% if referrer %}
+      <p class="referral-note">A friend referred you to us.{% if referral_discount %} You get {{ referral_discount }}% off your first payment.{% endif %}</p>
+    {% endif %}
+    <div class="actions">
+      <a class="button" href="{{ url_for('public.book') }}">Book a session</a>
+      <a class="button secondary" href="#services">See services and prices</a>
+    </div>
+  </div>
+  <div class="seal" aria-hidden="true">
+    <span class="seal-top">Undergrad</span>
+    <span class="seal-main">to PhD</span>
+    <span class="seal-rule"></span>
+  </div>
 </section>
 
 <section id="services">
@@ -14,11 +25,12 @@
   <div class="cards">
     {% for s in services %}
     <article class="card">
+      <span class="card-num">{{ '%02d' % loop.index }}</span>
       <h3>{{ s.name }}</h3>
       <p>{{ s.description }}</p>
       <div class="card-foot">
         <span class="price">{{ s.price_pesewas|money }}</span>
-        <a class="button small" href="{{ url_for('public.book', service=s.id) }}">Book</a>
+        <a class="button tiny" href="{{ url_for('public.book', service=s.id) }}">Book</a>
       </div>
     </article>
     {% else %}
@@ -27,13 +39,21 @@
   </div>
 </section>
 
-<section class="how">
+<section>
   <h2>How it works</h2>
   <ol class="steps">
-    <li><strong>Choose a service</strong> and tell us about your research and when you are free.</li>
-    <li><strong>Pay securely</strong> through Paystack with MTN MoMo, Telecel Cash, AirtelTigo Money or a card.</li>
-    <li><strong>We confirm</strong> your session time on WhatsApp within one working day.</li>
+    <li><span class="n">01</span><strong>Choose a service</strong><span class="t">Tell us about your research, where you are stuck and when you are free.</span></li>
+    <li><span class="n">02</span><strong>Pay securely</strong><span class="t">Through Paystack with MTN MoMo, Telecel Cash, AirtelTigo Money or a bank card.</span></li>
+    <li><span class="n">03</span><strong>We confirm your time</strong><span class="t">On WhatsApp within one working day, then we get to work together.</span></li>
   </ol>
-  <p class="muted">We coach, explain and give feedback. We do not write theses or assignments for students, and the work you submit must be your own.</p>
+  <p class="integrity">We coach, explain and give feedback. We do not write theses or assignments for students, and the work you submit must be your own.</p>
+</section>
+
+<section class="cta-band">
+  <div>
+    <h2>Know someone who needs this?</h2>
+    <p>Share your own link and earn {{ settings.first_rate }}% on every booking it brings in, paid to your mobile money.</p>
+  </div>
+  <a class="button secondary" href="{{ url_for('public.affiliate_info') }}">Become an affiliate</a>
 </section>
 {% endblock %}

@@ -6,7 +6,7 @@ from datetime import timedelta
 
 import pytest
 
-from booking_app import create_app, logic
+from booking_app import create_app, logic, payouts
 from booking_app.db import connect
 
 SECRET = "sk_test_dummy"
@@ -40,7 +40,7 @@ def add_affiliate(db, code="KOFI23", email="kofi@example.com", phone="0241111111
 
 def book(db, email="ama@example.com", phone="0559999999", ref="KOFI23", service_id=1, now=None):
     return logic.create_booking(
-        db, service_id=service_id, name="Ama Mensah", email=email, phone=phone, institution="KTU",
+        db, service_id=service_id, name="Ama Mensah", email=email, phone=phone, institution="KsTU",
         programme="BSc", topic="t", notes="", preferred_date="", preferred_time="", mode="", ref_code=ref,
         now=now)
 
@@ -191,7 +191,7 @@ def test_referral_link_booking_and_webhook(app, db, monkeypatch):
     monkeypatch.setattr("booking_app.paystack.initialize", fake_initialize)
     token = csrf(client, "/book")
     resp = client.post("/book", data={
-        "_csrf": token, "service_id": "2", "name": "Ama Mensah", "email": "ama@example.com",
+        "_csrf": token, "service_id": "3", "name": "Ama Mensah", "email": "ama@example.com",
         "phone": "0559999999", "agree": "1"})
     assert resp.status_code == 302 and resp.headers["Location"].startswith("https://checkout.paystack.com")
     assert started["amount_pesewas"] == 40000
@@ -233,5 +233,128 @@ def test_admin_pages_need_login_and_render(app, db):
     for path in ["/admin/", "/admin/bookings", "/admin/bookings/1", "/admin/affiliates",
                  "/admin/affiliates/1/edit", "/admin/affiliates/new", "/admin/services",
                  "/admin/settings", "/admin/export/payments.csv", "/admin/export/commissions.csv",
-                 "/terms", "/affiliates"]:
+                 "/terms", "/affiliates", "/partner/join", "/partner/login", "/partner/forgot"]:
         assert client.get(path).status_code == 200, path
+
+
+# Stage two: affiliate accounts and Paystack payouts
+
+def signup(db, email="esi@example.com", **kw):
+    data = dict(name="Esi Ofori", email=email, phone="0207777777", momo_number="0247777777",
+                momo_network="MTN MoMo", momo_name="Esi Ofori", institution="UCC",
+                how_share="Class group", password="longenough")
+    data.update(kw)
+    return logic.register_affiliate(db, **data)
+
+
+def test_signup_needs_approval_before_link_works(db):
+    a = signup(db)
+    assert a["approval"] == "pending" and a["active"] == 0
+    assert logic.affiliate_by_code(db, a["code"]) is None
+    with pytest.raises(logic.BookingError, match="reviewed"):
+        logic.authenticate_affiliate(db, "esi@example.com", "longenough")
+    db.execute("UPDATE affiliates SET approval = 'approved', active = 1 WHERE id = ?", (a["id"],))
+    db.commit()
+    assert logic.authenticate_affiliate(db, "ESI@example.com", "longenough")["id"] == a["id"]
+    with pytest.raises(logic.BookingError):
+        logic.authenticate_affiliate(db, "esi@example.com", "wrong-password")
+    with pytest.raises(logic.BookingError, match="already"):
+        signup(db)
+
+
+def test_signup_without_approval_when_setting_off(db):
+    logic.save_settings(db, {"approve_signups": 0})
+    a = signup(db)
+    assert a["approval"] == "approved" and logic.affiliate_by_code(db, a["code"])
+
+
+def test_password_reset_token(db):
+    aff = add_affiliate(db)
+    token = logic.create_reset_token(db, aff)
+    assert logic.affiliate_by_reset_token(db, token)["id"] == aff
+    logic.set_password(db, aff, "newpassword")
+    assert logic.affiliate_by_reset_token(db, token) is None
+    assert logic.authenticate_affiliate(db, "kofi@example.com", "newpassword")
+
+
+def make_payable(db, aff, count=2):
+    t0 = logic.utcnow() - timedelta(days=30)
+    for i in range(count):
+        _b, payment = book(db, email=f"p{i}@example.com", phone=f"050100000{i}", now=t0)
+        pay(db, payment, fee=0, now=t0)
+
+
+def test_paystack_payout_success_and_webhook(app, db, monkeypatch):
+    aff = add_affiliate(db)
+    db.execute("UPDATE affiliates SET momo_network = 'MTN MoMo', momo_name = 'Kofi' WHERE id = ?", (aff,))
+    db.commit()
+    make_payable(db, aff)  # 2 x GHS 30 = GHS 60
+    calls = {}
+    monkeypatch.setattr("booking_app.paystack.create_momo_recipient", lambda *a: "RCP_1")
+
+    def fake_transfer(recipient, amount, reference, reason):
+        calls.update(recipient=recipient, amount=amount, reference=reference)
+        return {"status": "pending", "transfer_code": "TRF_1"}
+
+    monkeypatch.setattr("booking_app.paystack.transfer", fake_transfer)
+    with app.app_context():
+        payout_id, total, status = payouts.pay_with_paystack(db, aff)
+        assert (total, status, calls["amount"], calls["recipient"]) == (6000, "processing", 6000, "RCP_1")
+        assert {c["status"] for c in commissions(db)} == {"processing"}
+        # A second run while the first is in flight pays nothing more.
+        with pytest.raises(logic.BookingError, match="nothing payable"):
+            payouts.pay_with_paystack(db, aff)
+
+    client = app.test_client()
+    body = json.dumps({"event": "transfer.success", "data": {"reference": calls["reference"]}}).encode()
+    sig = hmac.new(SECRET.encode(), body, hashlib.sha512).hexdigest()
+    assert client.post("/webhooks/paystack", data=body, headers={"x-paystack-signature": sig}).status_code == 200
+    assert {c["status"] for c in commissions(db)} == {"paid"}
+    assert db.execute("SELECT status FROM payouts").fetchone()[0] == "paid"
+
+
+def test_failed_transfer_returns_commission_to_payable(app, db, monkeypatch):
+    aff = add_affiliate(db)
+    db.execute("UPDATE affiliates SET momo_network = 'Telecel Cash' WHERE id = ?", (aff,))
+    db.commit()
+    make_payable(db, aff)
+    monkeypatch.setattr("booking_app.paystack.create_momo_recipient", lambda *a: "RCP_1")
+    monkeypatch.setattr("booking_app.paystack.transfer", lambda *a: {"status": "pending", "transfer_code": "T"})
+    with app.app_context():
+        payout_id, _total, _status = payouts.pay_with_paystack(db, aff)
+    reference = db.execute("SELECT reference FROM payouts WHERE id = ?", (payout_id,)).fetchone()[0]
+    payouts.handle_transfer_event(db, "transfer.failed", {"reference": reference})
+    assert {c["status"] for c in commissions(db)} == {"pending"}
+    assert db.execute("SELECT status FROM payouts").fetchone()[0] == "failed"
+
+    # A refused transfer also leaves the money payable.
+    from booking_app.paystack import PaystackError
+
+    def refuse(*a):
+        raise PaystackError("Insufficient balance")
+    monkeypatch.setattr("booking_app.paystack.transfer", refuse)
+    with app.app_context(), pytest.raises(logic.BookingError, match="Insufficient"):
+        payouts.pay_with_paystack(db, aff)
+    assert {c["status"] for c in commissions(db)} == {"pending"}
+
+
+def test_partner_portal_flow(app, db):
+    client = app.test_client()
+    token = csrf(client, "/partner/join")
+    resp = client.post("/partner/join", data={
+        "_csrf": token, "name": "Esi Ofori", "email": "esi@example.com", "phone": "0207777777",
+        "momo_number": "0247777777", "momo_network": "MTN MoMo", "momo_name": "Esi Ofori",
+        "password": "longenough", "password2": "longenough", "agree": "1"})
+    assert "being reviewed" in resp.get_data(as_text=True) or "review every application" in resp.get_data(as_text=True)
+    db.execute("UPDATE affiliates SET approval = 'approved', active = 1")
+    db.commit()
+    aff = db.execute("SELECT * FROM affiliates").fetchone()
+    _b, payment = book(db, ref=aff["code"])
+    pay(db, payment)
+    token = csrf(client, "/partner/login")
+    resp = client.post("/partner/login", data={"_csrf": token, "email": "esi@example.com", "password": "longenough"})
+    assert resp.status_code == 302
+    page = client.get("/partner/").get_data(as_text=True)
+    assert f"/r/{aff['code']}" in page
+    assert "A. M." in page and "Ama" not in page  # initials only
+    assert client.get("/partner/profile").status_code == 200

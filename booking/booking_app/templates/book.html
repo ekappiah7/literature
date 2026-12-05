@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Book a session · {{ business_name }}{% endblock %}
 {% block content %}
-<h1>Book a session</h1>
+<div class="eyebrow">Booking</div>
+<h1>Book a <em>session</em></h1>
+<p class="lead">Tell us what you need. After payment we confirm your session time on WhatsApp.</p>
 {% if referrer %}
   <p class="referral-note">You were referred by a friend.{% if referral_discount %} {{ referral_discount }}% comes off your first payment.{% endif %}</p>
 {% endif %}
@@ -15,7 +17,7 @@
     {% for s in services %}
     <label class="choice">
       <input type="radio" name="service_id" value="{{ s.id }}" required {% if form.get('service_id')|string == s.id|string %}checked{% endif %}>
-      <span><strong>{{ s.name }}</strong> <span class="price">{{ s.price_pesewas|money }}</span><br><span class="muted">{{ s.description }}</span></span>
+      <span><strong>{{ s.name }}</strong> · <span class="price">{{ s.price_pesewas|money }}</span><span class="desc">{{ s.description }}</span></span>
     </label>
     {% endfor %}
   </fieldset>
@@ -24,15 +26,15 @@
     <legend>About you</legend>
     <label>Full name<input name="name" required value="{{ form.get('name', '') }}" autocomplete="name"></label>
     <label>Email address<input name="email" type="email" required value="{{ form.get('email', '') }}" autocomplete="email"><small>Your Paystack receipt is sent here.</small></label>
-    <label>WhatsApp number<input name="phone" type="tel" required value="{{ form.get('phone', '') }}" placeholder="024 123 4567" autocomplete="tel"></label>
-    <label>Institution<input name="institution" value="{{ form.get('institution', '') }}"></label>
-    <label>Programme and level<input name="programme" value="{{ form.get('programme', '') }}" placeholder="For example, BSc Nursing, Level 400"></label>
+    <label>WhatsApp number<input name="phone" type="tel" required value="{{ form.get('phone', '') }}" placeholder="054 000 0000" autocomplete="tel"></label>
+    <label>University or college<input name="institution" list="institutions" value="{{ form.get('institution', '') }}" placeholder="Start typing, or enter your own"><small>Students from any institution, in Ghana or abroad, are welcome.</small></label>
+    <label>Programme and level<input name="programme" value="{{ form.get('programme', '') }}" placeholder="For example, BSc Nursing, Level 400 or MPhil Public Health"></label>
   </fieldset>
 
   <fieldset>
     <legend>Your research</legend>
     <label>Topic or working title<input name="topic" value="{{ form.get('topic', '') }}"></label>
-    <label>What would you like help with?<textarea name="notes" rows="4" placeholder="Where you are now, what your supervisor has asked for, your deadline">{{ form.get('notes', '') }}</textarea></label>
+    <label>What would you like help with?<textarea name="notes" rows="4" placeholder="Where you are now, what your supervisor has asked for, and your deadline">{{ form.get('notes', '') }}</textarea></label>
   </fieldset>
 
   <fieldset>
@@ -48,7 +50,6 @@
         {% for m in modes %}<option {% if form.get('mode') == m %}selected{% endif %}>{{ m }}</option>{% endfor %}
       </select>
     </label>
-    <p class="muted">We confirm the exact time with you on WhatsApp after payment.</p>
   </fieldset>
 
   <label class="choice agree">
@@ -58,4 +59,5 @@
 
   <button class="button" type="submit">Continue to payment</button>
 </form>
+{% include "_institutions.html" %}
 {% endblock %}

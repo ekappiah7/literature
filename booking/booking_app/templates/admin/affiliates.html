@@ -1,26 +1,61 @@
-{% extends "base.html" %}
-{% block title %}Affiliates{% endblock %}
+{% extends "admin/_layout.html" %}
+{% block title %}Affiliates · {{ business_name }}{% endblock %}
 {% block content %}
-<h1>Affiliates</h1>
-<p><a class="button small" href="{{ url_for('admin.affiliate_form') }}">Add an affiliate</a></p>
-<p class="muted">Current rates: {{ settings.first_rate }}% on a referred student's first booking, {{ settings.repeat_rate }}% on later bookings for {{ settings.repeat_months }} months. Share the <a href="{{ url_for('public.affiliate_info') }}">affiliate terms</a> with anyone who joins.</p>
-{% if rows %}
+<div class="page-head">
+  <div><div class="eyebrow">Admin</div><h1>Affiliates</h1></div>
+  <a class="button small" href="{{ url_for('admin.affiliate_form') }}">Add an affiliate</a>
+</div>
+<p class="muted">Rates: {{ settings.first_rate }}% on a referred student's first booking, {{ settings.repeat_rate }}% on later bookings for {{ settings.repeat_months }} months. People can apply at <span class="mono">{{ base_url }}/partner/join</span>.</p>
+
+{% set pending = rows|selectattr('approval', 'equalto', 'pending')|list %}
+{% if pending %}
+<h2>Applications to review</h2>
+<table class="apa">
+  <thead><tr><th>Name</th><th>Contact</th><th>Institution</th><th>Will share on</th><th>Decision</th></tr></thead>
+  <tbody>
+  {% for a in pending %}
+    <tr>
+      <td>{{ a.name }}<br><span class="muted">{{ a.created_at|day }}</span></td>
+      <td>{{ a.email }}<br><span class="muted">{{ a.phone }}</span></td>
+      <td>{{ a.institution }}</td>
+      <td>{{ a.how_share }}</td>
+      <td class="actions">
+        <form method="post" action="{{ url_for('admin.affiliate_approval', affiliate_id=a.id) }}" class="inline">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="decision" value="approve">
+          <button class="button tiny" type="submit">Approve</button>
+        </form>
+        <form method="post" action="{{ url_for('admin.affiliate_approval', affiliate_id=a.id) }}" class="inline">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="decision" value="reject">
+          <button class="linklike" type="submit">Decline</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+<h2>All affiliates</h2>
+{% set listed = rows|rejectattr('approval', 'equalto', 'pending')|list %}
+{% if listed %}
+<div class="table-scroll">
 <table class="apa">
   <thead><tr><th>Name</th><th>Link</th><th class="num">Clicks</th><th class="num">Students</th><th class="num">Payable</th><th class="num">On hold</th><th class="num">Paid out</th></tr></thead>
   <tbody>
-  {% for a in rows %}
+  {% for a in listed %}
     <tr {% if not a.active %}class="inactive"{% endif %}>
-      <td><a href="{{ url_for('admin.affiliate_form', affiliate_id=a.id) }}">{{ a.name }}</a>{% if not a.active %} <span class="muted">(inactive)</span>{% endif %}</td>
+      <td><a href="{{ url_for('admin.affiliate_form', affiliate_id=a.id) }}">{{ a.name }}</a>{% if a.approval == 'rejected' %} <span class="badge">Declined</span>{% elif not a.active %} <span class="badge">Inactive</span>{% endif %}{% if a.password_hash %}<br><span class="muted">Has a login</span>{% endif %}</td>
       <td><input class="copy" readonly value="{{ base_url }}/r/{{ a.code }}" onclick="this.select()"></td>
       <td class="num">{{ a.clicks }}</td>
       <td class="num">{{ a.students_paid }} of {{ a.students_referred }}</td>
       <td class="num">{{ a.payable|money }}</td>
       <td class="num">{{ a.on_hold|money }}</td>
-      <td class="num">{{ a.paid_out|money }}</td>
+      <td class="num">{{ (a.paid_out + a.processing)|money }}</td>
     </tr>
   {% endfor %}
   </tbody>
 </table>
+</div>
 <p class="muted">Students shows how many referred students have paid, out of all who started a booking through the link.</p>
 {% else %}
 <p>No affiliates yet.</p>

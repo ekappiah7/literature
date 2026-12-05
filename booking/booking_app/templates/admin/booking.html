@@ -1,6 +1,7 @@
-{% extends "base.html" %}
+{% extends "admin/_layout.html" %}
 {% block title %}Booking {{ booking.id }}{% endblock %}
 {% block content %}
+<div class="eyebrow">Booking</div>
 <h1>Booking {{ booking.id }}: {{ booking.service_name }}</h1>
 
 <div class="two-col">

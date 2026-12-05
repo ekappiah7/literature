@@ -1,30 +1,30 @@
+{%- set theme = theme | default('plum') -%}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}{{ business_name }}{% endblock %}</title>
+<title>{% block title %}Thesis and project work support · {{ business_name }}{% endblock %}</title>
+<meta name="description" content="One-on-one thesis and project work support from proposal to defence, for undergraduate to PhD students.">
+<meta name="theme-color" content="{{ '#F6EFDF' if theme == 'cream' else '#5A0B4D' }}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body class="{% block body_class %}{% endblock %}">
+<body {% if theme == 'cream' %}data-theme="cream"{% endif %}>
+<div class="backdrop" aria-hidden="true"></div>
 <header class="site-header">
   <div class="wrap header-inner">
-    <a class="brand" href="{{ url_for('public.index') }}">{{ business_name }}</a>
+    <a class="wordmark" href="{{ url_for('public.index') }}" aria-label="{{ business_name }} home">
+      <span class="wordmark-name">JAKBRAIN</span><span class="wordmark-sub">Consult</span>
+    </a>
     <nav>
-      {% if is_admin and request.path.startswith('/admin') %}
-        <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
-        <a href="{{ url_for('admin.bookings') }}">Bookings</a>
-        <a href="{{ url_for('admin.affiliates') }}">Affiliates</a>
-        <a href="{{ url_for('admin.services') }}">Services</a>
-        <a href="{{ url_for('admin.settings') }}">Settings</a>
-        <form method="post" action="{{ url_for('admin.logout') }}" class="inline">
-          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-          <button class="linklike" type="submit">Log out</button>
-        </form>
-      {% else %}
+      {% block nav %}
         <a href="{{ url_for('public.index') }}#services">Services</a>
-        <a href="{{ url_for('public.book') }}" class="nav-cta">Book now</a>
-      {% endif %}
+        <a href="{{ url_for('public.affiliate_info') }}">Earn by referring</a>
+        {% if is_partner %}<a href="{{ url_for('partner.dashboard') }}">My referrals</a>{% endif %}
+        <a href="{{ url_for('public.book') }}" class="button small">Book a session</a>
+      {% endblock %}
     </nav>
   </div>
 </header>
@@ -36,8 +36,27 @@
 </main>
 <footer class="site-footer">
   <div class="wrap">
-    <p>{{ business_name }}{% if contact_phone %} · WhatsApp {{ contact_phone }}{% endif %}{% if contact_email %} · {{ contact_email }}{% endif %}</p>
-    <p><a href="{{ url_for('public.terms') }}">Terms</a> · <a href="{{ url_for('public.affiliate_info') }}">Earn by referring</a> · Payments secured by Paystack</p>
+    <div class="footer-grid">
+      <div>
+        <img src="{{ url_for('static', filename='logo-plum.png' if theme == 'cream' else 'logo-cream.png') }}" alt="JAKBRAIN">
+      </div>
+      <div>
+        <div class="footer-label">WhatsApp</div>
+        <div class="footer-value">
+          {% for display, wa in contact_numbers %}<a href="https://wa.me/{{ wa }}" target="_blank" rel="noopener">{{ display }}</a><br>{% endfor %}
+        </div>
+      </div>
+      <div>
+        <div class="footer-label">Email</div>
+        <div class="footer-value"><a href="mailto:{{ contact_email }}">{{ contact_email }}</a></div>
+      </div>
+    </div>
+    <div class="footer-links">
+      <a href="{{ url_for('public.terms') }}">Terms</a> ·
+      <a href="{{ url_for('public.affiliate_info') }}">Affiliate programme</a> ·
+      <a href="{{ url_for('partner.login') }}">Affiliate login</a> ·
+      Payments secured by Paystack
+    </div>
   </div>
 </footer>
 </body>

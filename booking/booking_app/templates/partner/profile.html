@@ -1,0 +1,33 @@
+{% extends "partner/_layout.html" %}
+{% block title %}Payout details · {{ business_name }}{% endblock %}
+{% block content %}
+<div class="eyebrow">Your account</div>
+<h1>Payout details</h1>
+{% if error %}<div class="flash flash-error">{{ error }}</div>{% endif %}
+<div class="two-col">
+  <form method="post" class="form panel">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="profile">
+    <h3>Mobile money</h3>
+    <label>WhatsApp number<input name="phone" type="tel" required value="{{ affiliate.phone }}"></label>
+    <label>Mobile money number<input name="momo_number" type="tel" required value="{{ affiliate.momo_number }}"></label>
+    <label>Network
+      <select name="momo_network">
+        {% for n in networks %}<option {% if affiliate.momo_network == n %}selected{% endif %}>{{ n }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Name on the wallet<input name="momo_name" required value="{{ affiliate.momo_name }}"></label>
+    <button class="button small" type="submit">Save</button>
+  </form>
+  <form method="post" class="form panel">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="password">
+    <h3>Password</h3>
+    <label>Current password<input name="current" type="password" required autocomplete="current-password"></label>
+    <label>New password<input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
+    <label>New password again<input name="password2" type="password" required minlength="8" autocomplete="new-password"></label>
+    <button class="button small" type="submit">Change password</button>
+  </form>
+</div>
+<p class="muted">Logged in as {{ affiliate.email }}. To change your email address, message us on WhatsApp.</p>
+{% endblock %}

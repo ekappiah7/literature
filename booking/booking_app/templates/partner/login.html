@@ -1,0 +1,14 @@
+{% extends "partner/_layout.html" %}
+{% block title %}Affiliate login · {{ business_name }}{% endblock %}
+{% block content %}
+<div class="eyebrow">Affiliates</div>
+<h1>Log in</h1>
+{% if error %}<div class="flash flash-error">{{ error }}</div>{% endif %}
+<form method="post" class="form narrow panel">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <label>Email address<input type="email" name="email" required value="{{ email }}" autocomplete="email" autofocus></label>
+  <label>Password<input type="password" name="password" required autocomplete="current-password"></label>
+  <button class="button" type="submit">Log in</button>
+  <p class="muted" style="margin:16px 0 0"><a href="{{ url_for('partner.forgot') }}">Forgot your password?</a> · <a href="{{ url_for('partner.join') }}">Not an affiliate yet?</a></p>
+</form>
+{% endblock %}

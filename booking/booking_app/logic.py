@@ -19,6 +19,8 @@ import re
 import secrets
 from datetime import datetime, timedelta, timezone
 
+from werkzeug.security import check_password_hash, generate_password_hash
+
 PAYMENT_STATUSES = ("pending", "success", "refunded")
 BOOKING_STATUSES = {
     "awaiting_payment": "Awaiting payment",
@@ -113,7 +115,7 @@ def affiliate_by_code(db, code):
     if not code:
         return None
     return db.execute(
-        "SELECT * FROM affiliates WHERE code = ? AND active = 1", (code,)
+        "SELECT * FROM affiliates WHERE code = ? AND active = 1 AND approval = 'approved'", (code,)
     ).fetchone()
 
 
@@ -196,7 +198,8 @@ def create_booking(db, *, service_id, name, email, phone, institution, programme
 
     if referred_by is not None:
         owner = db.execute("SELECT * FROM affiliates WHERE id = ?", (referred_by,)).fetchone()
-        if not owner or not owner["active"] or is_self_referral(owner, email, phone):
+        if (not owner or not owner["active"] or owner["approval"] != "approved"
+                or is_self_referral(owner, email, phone)):
             referred_by = None
 
     cur = db.execute(
@@ -335,7 +338,7 @@ def refund_payment(db, payment_id):
         if commission["status"] == "pending":
             db.execute("UPDATE commissions SET status = 'void' WHERE id = ?", (commission["id"],))
             message += " Its commission has been cancelled."
-        elif commission["status"] == "paid":
+        elif commission["status"] in ("paid", "processing"):
             message += (f" Its commission of {fmt_money(commission['amount_pesewas'])} was already paid"
                         " out, so agree with the affiliate how to settle it.")
     db.commit()
@@ -344,7 +347,7 @@ def refund_payment(db, payment_id):
 
 # Commission balances and payouts
 
-def affiliate_balances(db, now=None):
+def affiliate_balances(db, now=None, affiliate_id=None):
     """Per affiliate: payable now, on hold, paid so far, plus counts."""
     now_s = iso(now or utcnow())
     rows = db.execute(
@@ -352,13 +355,15 @@ def affiliate_balances(db, now=None):
         SELECT a.*,
           COALESCE(SUM(CASE WHEN c.status = 'pending' AND c.eligible_at <= :now THEN c.amount_pesewas END), 0) AS payable,
           COALESCE(SUM(CASE WHEN c.status = 'pending' AND c.eligible_at > :now THEN c.amount_pesewas END), 0) AS on_hold,
+          COALESCE(SUM(CASE WHEN c.status = 'processing' THEN c.amount_pesewas END), 0) AS processing,
           COALESCE(SUM(CASE WHEN c.status = 'paid' THEN c.amount_pesewas END), 0) AS paid_out,
           (SELECT COUNT(*) FROM students s WHERE s.referred_by = a.id) AS students_referred,
           (SELECT COUNT(*) FROM students s WHERE s.referred_by = a.id AND s.first_paid_at IS NOT NULL) AS students_paid
         FROM affiliates a LEFT JOIN commissions c ON c.affiliate_id = a.id
-        GROUP BY a.id ORDER BY payable DESC, a.name
+        WHERE (:aid IS NULL OR a.id = :aid)
+        GROUP BY a.id ORDER BY a.approval = 'pending' DESC, payable DESC, a.name
         """,
-        {"now": now_s},
+        {"now": now_s, "aid": affiliate_id},
     ).fetchall()
     return rows
 
@@ -379,7 +384,8 @@ def record_payout(db, affiliate_id, momo_reference, note="", now=None):
     if not (momo_reference or "").strip():
         raise BookingError("Enter the MoMo transaction ID so there is a record of the payout.")
     cur = db.execute(
-        "INSERT INTO payouts (affiliate_id, amount_pesewas, momo_reference, note, paid_at) VALUES (?, ?, ?, ?, ?)",
+        "INSERT INTO payouts (affiliate_id, amount_pesewas, momo_reference, note, paid_at, method, status)"
+        " VALUES (?, ?, ?, ?, ?, 'manual', 'paid')",
         (affiliate_id, total, momo_reference.strip(), note.strip(), iso(now)),
     )
     payout_id = cur.lastrowid
@@ -389,3 +395,114 @@ def record_payout(db, affiliate_id, momo_reference, note="", now=None):
     )
     db.commit()
     return payout_id, total
+
+
+# Affiliate accounts (stage two)
+
+def _min_password(password):
+    if len(password or "") < 8:
+        raise BookingError("Choose a password of at least 8 characters.")
+
+
+def register_affiliate(db, *, name, email, phone, momo_number, momo_network, momo_name,
+                       institution, how_share, password, now=None):
+    """Self sign-up. Returns the new affiliate row."""
+    now = now or utcnow()
+    name = (name or "").strip()
+    email = normalize_email(email)
+    if not name:
+        raise BookingError("Please enter your full name.")
+    if not valid_email(email):
+        raise BookingError("Please enter a valid email address. You will use it to log in.")
+    if len(normalize_phone(phone)) < 10:
+        raise BookingError("Please enter a valid phone number.")
+    if len(normalize_phone(momo_number)) < 10:
+        raise BookingError("Please enter the mobile money number you want to be paid on.")
+    if momo_network not in MOMO_NETWORKS:
+        raise BookingError("Please choose your mobile money network.")
+    if not (momo_name or "").strip():
+        raise BookingError("Please enter the name registered on your mobile money wallet.")
+    _min_password(password)
+    if db.execute("SELECT 1 FROM affiliates WHERE email = ?", (email,)).fetchone():
+        raise BookingError("An affiliate account already uses this email address. Log in instead.")
+    settings = get_settings(db)
+    needs_approval = int(settings.get("approve_signups", 1)) == 1
+    cur = db.execute(
+        """INSERT INTO affiliates (name, email, phone, momo_number, momo_network, momo_name, code,
+           active, approval, institution, how_share, password_hash, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        (name, email, phone.strip(), normalize_phone(momo_number), momo_network, momo_name.strip(),
+         suggest_code(db, name), 0 if needs_approval else 1,
+         "pending" if needs_approval else "approved", (institution or "").strip(),
+         (how_share or "").strip(), generate_password_hash(password), iso(now)),
+    )
+    db.commit()
+    return db.execute("SELECT * FROM affiliates WHERE id = ?", (cur.lastrowid,)).fetchone()
+
+
+def authenticate_affiliate(db, email, password):
+    affiliate = db.execute("SELECT * FROM affiliates WHERE email = ?", (normalize_email(email),)).fetchone()
+    if not affiliate or not affiliate["password_hash"] or \
+            not check_password_hash(affiliate["password_hash"], password or ""):
+        raise BookingError("That email and password do not match.")
+    if affiliate["approval"] == "pending":
+        raise BookingError("Your application is still being reviewed. We will message you on WhatsApp once it is approved.")
+    if affiliate["approval"] == "rejected":
+        raise BookingError("This affiliate account was not approved. Please contact us if you think this is a mistake.")
+    return affiliate
+
+
+def create_reset_token(db, affiliate_id, now=None, hours=48):
+    now = now or utcnow()
+    token = secrets.token_urlsafe(24)
+    db.execute("UPDATE affiliates SET reset_token = ?, reset_expires = ? WHERE id = ?",
+               (token, iso(now + timedelta(hours=hours)), affiliate_id))
+    db.commit()
+    return token
+
+
+def affiliate_by_reset_token(db, token, now=None):
+    if not token:
+        return None
+    affiliate = db.execute("SELECT * FROM affiliates WHERE reset_token = ?", (token,)).fetchone()
+    if not affiliate or not affiliate["reset_expires"] or affiliate["reset_expires"] < iso(now or utcnow()):
+        return None
+    return affiliate
+
+
+def set_password(db, affiliate_id, password):
+    _min_password(password)
+    db.execute("UPDATE affiliates SET password_hash = ?, reset_token = NULL, reset_expires = NULL WHERE id = ?",
+               (generate_password_hash(password), affiliate_id))
+    db.commit()
+
+
+def update_affiliate_profile(db, affiliate_id, *, phone, momo_number, momo_network, momo_name):
+    if len(normalize_phone(phone)) < 10:
+        raise BookingError("Please enter a valid phone number.")
+    if len(normalize_phone(momo_number)) < 10:
+        raise BookingError("Please enter a valid mobile money number.")
+    if momo_network not in MOMO_NETWORKS:
+        raise BookingError("Please choose your mobile money network.")
+    if not (momo_name or "").strip():
+        raise BookingError("Please enter the name registered on your mobile money wallet.")
+    db.execute("UPDATE affiliates SET phone = ?, momo_number = ?, momo_network = ?, momo_name = ? WHERE id = ?",
+               (phone.strip(), normalize_phone(momo_number), momo_network, momo_name.strip(), affiliate_id))
+    db.commit()
+
+
+def initials(name):
+    parts = [p for p in (name or "").split() if p]
+    return " ".join(p[0].upper() + "." for p in parts[:3]) or "Student"
+
+
+def affiliate_activity(db, affiliate_id):
+    """What an affiliate may see: no student names or research details, only initials."""
+    commissions = db.execute(
+        """SELECT c.*, p.paid_at, s.name AS student_name FROM commissions c
+           JOIN payments p ON p.id = c.payment_id JOIN bookings b ON b.id = p.booking_id
+           JOIN students s ON s.id = b.student_id
+           WHERE c.affiliate_id = ? ORDER BY c.id DESC""", (affiliate_id,)).fetchall()
+    payouts = db.execute(
+        "SELECT * FROM payouts WHERE affiliate_id = ? ORDER BY id DESC", (affiliate_id,)).fetchall()
+    return commissions, payouts

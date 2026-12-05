@@ -1,0 +1,40 @@
+{% extends "partner/_layout.html" %}
+{% block title %}Join the affiliate programme · {{ business_name }}{% endblock %}
+{% block content %}
+<div class="eyebrow">Affiliate programme</div>
+<h1>Join and start <em>earning</em></h1>
+<p class="lead">Earn {{ settings.first_rate }}% on each student's first booking and {{ settings.repeat_rate }}% on their later bookings, paid to your mobile money. Read the <a href="{{ url_for('public.affiliate_info') }}">full terms</a>.</p>
+{% if error %}<div class="flash flash-error">{{ error }}</div>{% endif %}
+<form method="post" class="form">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <fieldset>
+    <legend>About you</legend>
+    <label>Full name<input name="name" required value="{{ form.get('name', '') }}" autocomplete="name"></label>
+    <label>Email address<input name="email" type="email" required value="{{ form.get('email', '') }}" autocomplete="email"><small>You will use this to log in.</small></label>
+    <label>WhatsApp number<input name="phone" type="tel" required value="{{ form.get('phone', '') }}" placeholder="054 000 0000"></label>
+    <label>University, college or workplace<input name="institution" list="institutions" value="{{ form.get('institution', '') }}"></label>
+    <label>Where will you share your link?<input name="how_share" value="{{ form.get('how_share', '') }}" placeholder="For example, class WhatsApp group, course reps, Instagram"></label>
+  </fieldset>
+  <fieldset>
+    <legend>Where we pay you</legend>
+    <label>Mobile money number<input name="momo_number" type="tel" required value="{{ form.get('momo_number', '') }}"></label>
+    <label>Network
+      <select name="momo_network" required>
+        {% for n in networks %}<option {% if form.get('momo_network') == n %}selected{% endif %}>{{ n }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Name on the wallet<input name="momo_name" required value="{{ form.get('momo_name', '') }}"><small>Exactly as it appears when someone sends you money.</small></label>
+  </fieldset>
+  <fieldset>
+    <legend>Password</legend>
+    <label>Password<input name="password" type="password" required minlength="8" autocomplete="new-password"><small>At least 8 characters.</small></label>
+    <label>Password again<input name="password2" type="password" required minlength="8" autocomplete="new-password"></label>
+  </fieldset>
+  <label class="choice agree">
+    <input type="checkbox" name="agree" value="1" {% if form.get('agree') %}checked{% endif %}>
+    <span>I agree to the <a href="{{ url_for('public.affiliate_info') }}" target="_blank">affiliate terms</a>, and I will describe the service honestly as coaching and feedback.</span>
+  </label>
+  <button class="button" type="submit">Create my account</button>
+</form>
+{% include "_institutions.html" %}
+{% endblock %}

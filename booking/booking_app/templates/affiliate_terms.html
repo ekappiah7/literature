@@ -1,24 +1,37 @@
 {% extends "base.html" %}
-{% block title %}Earn by referring · {{ business_name }}{% endblock %}
+{% block title %}Affiliate programme · {{ business_name }}{% endblock %}
 {% block content %}
-<article class="prose">
-<h1>Earn by referring students</h1>
-<p>Share your personal link with classmates and friends who need thesis support. When a student books and pays through your link, you earn a commission, paid to your mobile money wallet.</p>
+<section class="prose">
+  <div class="eyebrow">Affiliate programme</div>
+  <h1>Share your link. <em>Earn</em> on every booking.</h1>
+  <p class="lead">Know classmates or friends working on a thesis or project? Share your personal link. When they book and pay through it, you earn a commission, paid straight to your mobile money wallet.</p>
+  <div class="actions" style="margin-bottom:12px">
+    <a class="button" href="{{ url_for('partner.join') }}">Join the programme</a>
+    <a class="button secondary" href="{{ url_for('partner.login') }}">Affiliate login</a>
+  </div>
+</section>
 
+<ol class="steps" style="margin-top:40px">
+  <li><span class="n">01</span><strong>Join</strong><span class="t">Sign up with your mobile money details.{% if settings.approve_signups %} We review each application, usually within a day.{% endif %}</span></li>
+  <li><span class="n">02</span><strong>Share your link</strong><span class="t">On WhatsApp, in class groups or anywhere students ask for help.</span></li>
+  <li><span class="n">03</span><strong>Get paid</strong><span class="t">Every month by mobile money. Track every booking and payout in your dashboard.</span></li>
+</ol>
+
+<article class="prose">
 <h2>How much you earn</h2>
-<p>You earn {{ settings.first_rate }}% of what the student pays for their first booking, including every part payment on that booking. You then earn {{ settings.repeat_rate }}% of what they pay for any later bookings made within {{ settings.repeat_months }} months of their first payment. Commission is worked out on the amount we receive after the Paystack processing fee.</p>
+<p>You earn {{ settings.first_rate }}% of what a student pays for their first booking, including every part payment on that booking. You then earn {{ settings.repeat_rate }}% of what they pay for later bookings made within {{ settings.repeat_months }} months of their first payment. Commission is worked out on the amount we receive after the Paystack processing fee.</p>
 {% if settings.referral_discount %}<p>Students who use your link also get {{ settings.referral_discount }}% off their first payment.</p>{% endif %}
 
 <h2>How referrals are counted</h2>
 <p>Your link is remembered on the student's phone or computer for {{ settings.cookie_days }} days. A student is credited to the first referral link they used, and only if they had not already paid us before. You cannot earn commission on your own bookings.</p>
 
 <h2>When you are paid</h2>
-<p>Each commission can be paid {{ settings.hold_days }} days after the student's payment, which allows time for any refund. If a payment is refunded within that time, its commission is cancelled. Payouts are made by mobile money on the {{ settings.payout_day|ordinal }} of each month once your payable total reaches GHS {{ settings.min_payout }}. Anything below that carries over to the next month.</p>
+<p>Each commission becomes payable {{ settings.hold_days }} days after the student's payment, which allows time for any refund. If a payment is refunded in that time, its commission is cancelled. Payouts are sent to your mobile money wallet on the {{ settings.payout_day|ordinal }} of each month once your payable total reaches GHS {{ settings.min_payout }}. Anything below that carries over to the next month.</p>
+
+<h2>What you can see</h2>
+<p>Your dashboard shows clicks on your link, each booking it brought in (by the student's initials only), what you have earned and every payout. To protect students, we never share their names, contact details or what their research is about.</p>
 
 <h2>Fair sharing</h2>
-<p>Describe the service honestly. Do not promise that we will write anyone's work, guarantee grades, or send messages to people who have not agreed to hear from you. We may end an affiliate arrangement, and withhold commission not yet paid, if these rules are broken. We may change these terms with 30 days' notice; commission already earned keeps the terms it was earned under.</p>
-
-<h2>Joining</h2>
-<p>To get your link, contact us{% if contact_phone %} on WhatsApp at {{ contact_phone }}{% endif %}{% if contact_email %} or by email at {{ contact_email }}{% endif %} with your name and the mobile money number you want to be paid on.</p>
+<p>Describe the service honestly. Do not promise that we will write anyone's work, do not guarantee grades, and do not message people who have not agreed to hear from you. We may end an affiliate account, and withhold commission not yet paid, if these rules are broken. We may change these terms with 30 days' notice; commission already earned keeps the terms it was earned under.</p>
 </article>
 {% endblock %}
