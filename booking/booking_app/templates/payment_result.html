@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Payment · {{ business_name }}{% endblock %}
+{% block content %}
+{% if payment.status == 'success' %}
+  <h1>Payment received</h1>
+  <div class="panel">
+    <p>Thank you, {{ student.name.split(' ')[0] }}. We have received {{ payment.amount_pesewas|money }} for <strong>{{ payment.description }}</strong>.</p>
+    <p>Your booking number is <strong>{{ booking.id }}</strong>. We will contact you on WhatsApp at {{ student.phone }} within one working day to confirm your session time. Paystack has emailed your receipt to {{ student.email }}.</p>
+  </div>
+  <p><a href="{{ url_for('public.index') }}">Back to the home page</a></p>
+{% else %}
+  <h1>Payment not completed</h1>
+  <div class="panel">
+    <p>{{ error or "Your payment has not gone through yet." }}</p>
+    <p>If money left your account, do not pay again. Contact us with booking number {{ booking.id }} and we will check it for you.</p>
+    <p><a class="button" href="{{ url_for('public.pay', token=payment.token) }}">Try the payment again</a></p>
+  </div>
+{% endif %}
+{% endblock %}

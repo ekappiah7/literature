@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Payment · {{ business_name }}{% endblock %}
+{% block content %}
+<h1>Payment</h1>
+{% if error %}<div class="flash flash-error">{{ error }}</div>{% endif %}
+<div class="panel">
+  <p><strong>{{ payment.description }}</strong></p>
+  <p>For {{ student.name }}, booking number {{ booking.id }}</p>
+  {% if payment.discount_pesewas %}<p class="muted">Includes a referral discount of {{ payment.discount_pesewas|money }}.</p>{% endif %}
+  <p class="price big">{{ payment.amount_pesewas|money }}</p>
+  {% if payment.status == 'pending' %}
+    <form method="post" action="{{ url_for('public.pay', token=payment.token) }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <button class="button" type="submit">Pay with Paystack</button>
+    </form>
+    <p class="muted">You can pay with MTN MoMo, Telecel Cash, AirtelTigo Money or a bank card.</p>
+  {% elif payment.status == 'success' %}
+    <p class="ok-text">This has been paid. Thank you.</p>
+  {% else %}
+    <p>This payment was refunded.</p>
+  {% endif %}
+</div>
+{% endblock %}

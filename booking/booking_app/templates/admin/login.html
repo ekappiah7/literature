@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Admin login{% endblock %}
+{% block content %}
+<h1>Admin login</h1>
+{% if not configured %}
+  <div class="flash flash-error">No admin password is set. Set the ADMIN_PASSWORD environment variable and restart the site.</div>
+{% endif %}
+{% if error %}<div class="flash flash-error">{{ error }}</div>{% endif %}
+<form method="post" class="form narrow">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <label>Password<input type="password" name="password" required autofocus autocomplete="current-password"></label>
+  <button class="button" type="submit">Log in</button>
+</form>
+{% endblock %}

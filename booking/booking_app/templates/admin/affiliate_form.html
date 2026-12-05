@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}{{ affiliate.name if affiliate else 'New affiliate' }}{% endblock %}
+{% block content %}
+<h1>{{ affiliate.name if affiliate else 'New affiliate' }}</h1>
+{% if affiliate %}
+  <p>Referral link: <input class="copy wide" readonly value="{{ base_url }}/r/{{ affiliate.code }}" onclick="this.select()"></p>
+{% endif %}
+{% if error %}<div class="flash flash-error">{{ error }}</div>{% endif %}
+<form method="post" class="form">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <label>Name<input name="name" required value="{{ form.get('name', '') }}"></label>
+  <label>Referral code<input name="code" value="{{ form.get('code', '') }}" placeholder="Leave blank to create one"><small>Letters and numbers only, for example KOFI23. Changing it breaks links already shared.</small></label>
+  <label>Email<input name="email" type="email" value="{{ form.get('email', '') }}"></label>
+  <label>Phone<input name="phone" value="{{ form.get('phone', '') }}"></label>
+  <label>MoMo number for payouts<input name="momo_number" value="{{ form.get('momo_number', '') }}"></label>
+  <label>MoMo network
+    <select name="momo_network">
+      {% set current = form.get('momo_network', '') %}
+      {% for n in networks %}<option {% if current == n %}selected{% endif %}>{{ n }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Name on MoMo account<input name="momo_name" value="{{ form.get('momo_name', '') }}"></label>
+  <label>Notes<textarea name="notes" rows="2">{{ form.get('notes', '') }}</textarea></label>
+  <label class="choice"><input type="checkbox" name="active" value="1" {% if not affiliate or form.get('active') %}checked{% endif %}> Active (an inactive affiliate's link stops earning)</label>
+  <button class="button" type="submit">Save</button>
+</form>
+
+{% if affiliate %}
+<h2>Commissions</h2>
+{% if history %}
+<table class="apa">
+  <thead><tr><th>Paid</th><th>Student</th><th>For</th><th>Type</th><th class="num">Net amount</th><th class="num">Rate</th><th class="num">Commission</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for c in history %}
+    <tr>
+      <td>{{ c.paid_at|day }}</td>
+      <td><a href="{{ url_for('admin.booking_detail', booking_id=c.booking_id) }}">{{ c.student_name }}</a></td>
+      <td>{{ c.description }}</td>
+      <td>{{ 'First booking' if c.kind == 'first' else 'Later booking' }}</td>
+      <td class="num">{{ c.base_pesewas|money }}</td>
+      <td class="num">{{ c.rate|round(1) }}%</td>
+      <td class="num">{{ c.amount_pesewas|money }}</td>
+      <td>{% if c.status == 'pending' %}{{ 'Payable' if c.eligible_at <= now else 'On hold until ' ~ c.eligible_at|day }}{% elif c.status == 'void' %}Cancelled (refund){% else %}Paid{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p>No commissions yet.</p>{% endif %}
+
+<h2>Payouts</h2>
+{% if payouts %}
+<table class="apa">
+  <thead><tr><th>Date</th><th class="num">Amount</th><th>MoMo reference</th><th>Note</th></tr></thead>
+  <tbody>
+  {% for p in payouts %}
+    <tr><td>{{ p.paid_at|day }}</td><td class="num">{{ p.amount_pesewas|money }}</td><td>{{ p.momo_reference }}</td><td>{{ p.note }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p>No payouts yet.</p>{% endif %}
+{% endif %}
+{% endblock %}

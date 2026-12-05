@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Booking {{ booking.id }}{% endblock %}
+{% block content %}
+<h1>Booking {{ booking.id }}: {{ booking.service_name }}</h1>
+
+<div class="two-col">
+  <div class="panel">
+    <h2>Student</h2>
+    <p><strong>{{ student.name }}</strong><br>
+    {{ student.email }}<br>
+    {{ student.phone }} · <a href="https://wa.me/{{ student.phone|wa }}" target="_blank" rel="noopener">WhatsApp</a><br>
+    {{ student.institution }}{% if student.programme %}, {{ student.programme }}{% endif %}</p>
+    <h2>Request</h2>
+    <p><strong>Topic:</strong> {{ booking.topic or 'Not given' }}</p>
+    <p class="pre">{{ booking.notes }}</p>
+    <p><strong>Preferred:</strong> {{ booking.preferred_date or 'Any date' }}, {{ booking.preferred_time }}<br>{{ booking.mode }}</p>
+    <p><strong>Booked:</strong> {{ booking.created_at|when }} UTC</p>
+    <p><strong>Referred by:</strong>
+      {% if affiliate %}<a href="{{ url_for('admin.affiliate_form', affiliate_id=affiliate.id) }}">{{ affiliate.name }}</a> ({{ affiliate.code }})
+      {% elif booking.ref_code_used %}Link {{ booking.ref_code_used }} used, but no commission applies (self referral, existing client or inactive affiliate)
+      {% else %}No one{% endif %}</p>
+  </div>
+
+  <div class="panel">
+    <h2>Status</h2>
+    <form method="post" class="form">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="update">
+      <label>Status
+        <select name="status">
+          {% for key, label in BOOKING_STATUSES.items() %}
+            <option value="{{ key }}" {% if booking.status == key %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Private notes<textarea name="admin_notes" rows="4">{{ booking.admin_notes }}</textarea></label>
+      <button class="button small" type="submit">Save</button>
+    </form>
+  </div>
+</div>
+
+<h2>Payments</h2>
+<table class="apa">
+  <thead><tr><th>For</th><th class="num">Amount</th><th class="num">Paystack fee</th><th>Status</th><th>Paid</th><th class="num">Commission</th><th></th></tr></thead>
+  <tbody>
+  {% for p in payments %}
+    <tr>
+      <td>{{ p.description }}{% if p.discount_pesewas %}<br><span class="muted">after {{ p.discount_pesewas|money }} referral discount</span>{% endif %}</td>
+      <td class="num">{{ p.amount_pesewas|money }}</td>
+      <td class="num">{% if p.status != 'pending' %}{{ p.fee_pesewas|money }}{% endif %}</td>
+      <td>{{ p.status|capitalize }}{% if p.reference %}<br><span class="muted">{{ p.reference }}</span>{% endif %}</td>
+      <td>{{ p.paid_at|when }}</td>
+      <td class="num">{% if p.commission %}{{ p.commission|money }}<br><span class="muted">{{ p.commission_kind }}, {{ p.commission_status }}</span>{% endif %}</td>
+      <td>
+        {% if p.status == 'pending' %}
+          <input class="copy" readonly value="{{ base_url }}{{ url_for('public.pay', token=p.token) }}" onclick="this.select()">
+          <form method="post" class="inline">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="cancel_payment">
+            <input type="hidden" name="payment_id" value="{{ p.id }}">
+            <button class="linklike" type="submit">Remove</button>
+          </form>
+        {% elif p.status == 'success' %}
+          <form method="post" class="inline" onsubmit="return confirm('Mark this payment as refunded? Refund the money in Paystack as well.')">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="refund">
+            <input type="hidden" name="payment_id" value="{{ p.id }}">
+            <button class="linklike" type="submit">Mark refunded</button>
+          </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<div class="panel">
+  <h2>Request another payment</h2>
+  <p class="muted">For part payments, such as one per chapter. This creates a payment link to send to the student. Each paid part earns the affiliate commission in the usual way.</p>
+  <form method="post" class="form inline-fields">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="add_payment">
+    <label>Amount (GHS)<input name="amount" inputmode="decimal" required></label>
+    <label>Description<input name="description" placeholder="{{ booking.service_name }}, chapter 4"></label>
+    <button class="button small" type="submit">Create payment link</button>
+  </form>
+</div>
+{% endblock %}

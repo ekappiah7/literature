@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Earn by referring · {{ business_name }}{% endblock %}
+{% block content %}
+<article class="prose">
+<h1>Earn by referring students</h1>
+<p>Share your personal link with classmates and friends who need thesis support. When a student books and pays through your link, you earn a commission, paid to your mobile money wallet.</p>
+
+<h2>How much you earn</h2>
+<p>You earn {{ settings.first_rate }}% of what the student pays for their first booking, including every part payment on that booking. You then earn {{ settings.repeat_rate }}% of what they pay for any later bookings made within {{ settings.repeat_months }} months of their first payment. Commission is worked out on the amount we receive after the Paystack processing fee.</p>
+{% if settings.referral_discount %}<p>Students who use your link also get {{ settings.referral_discount }}% off their first payment.</p>{% endif %}
+
+<h2>How referrals are counted</h2>
+<p>Your link is remembered on the student's phone or computer for {{ settings.cookie_days }} days. A student is credited to the first referral link they used, and only if they had not already paid us before. You cannot earn commission on your own bookings.</p>
+
+<h2>When you are paid</h2>
+<p>Each commission can be paid {{ settings.hold_days }} days after the student's payment, which allows time for any refund. If a payment is refunded within that time, its commission is cancelled. Payouts are made by mobile money on the {{ settings.payout_day|ordinal }} of each month once your payable total reaches GHS {{ settings.min_payout }}. Anything below that carries over to the next month.</p>
+
+<h2>Fair sharing</h2>
+<p>Describe the service honestly. Do not promise that we will write anyone's work, guarantee grades, or send messages to people who have not agreed to hear from you. We may end an affiliate arrangement, and withhold commission not yet paid, if these rules are broken. We may change these terms with 30 days' notice; commission already earned keeps the terms it was earned under.</p>
+
+<h2>Joining</h2>
+<p>To get your link, contact us{% if contact_phone %} on WhatsApp at {{ contact_phone }}{% endif %}{% if contact_email %} or by email at {{ contact_email }}{% endif %} with your name and the mobile money number you want to be paid on.</p>
+</article>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1>Dashboard</h1>
+<div class="stats">
+  <div class="stat"><span class="stat-num">{{ totals.paid_bookings }}</span><span class="stat-label">Paid bookings</span></div>
+  <div class="stat"><span class="stat-num">{{ totals.open_bookings }}</span><span class="stat-label">Still to deliver</span></div>
+  <div class="stat"><span class="stat-num">{{ totals.received|money }}</span><span class="stat-label">Received ({{ totals.fees|money }} Paystack fees)</span></div>
+  <div class="stat"><span class="stat-num">{{ totals.referred_bookings }}</span><span class="stat-label">Bookings from referrals</span></div>
+</div>
+
+<h2>Commissions</h2>
+<p class="muted">Payable means the {{ settings.hold_days }} day hold has passed. Pay by MoMo, then record the payout here with its transaction ID. Minimum payout {{ (settings.min_payout * 100)|int|money }}.</p>
+{% set owed = balances|selectattr('payable')|list + balances|rejectattr('payable')|selectattr('on_hold')|list %}
+{% if owed %}
+<table class="apa">
+  <thead><tr><th>Affiliate</th><th>MoMo</th><th class="num">Payable</th><th class="num">On hold</th><th>Record payout</th></tr></thead>
+  <tbody>
+  {% for a in owed %}
+    <tr>
+      <td><a href="{{ url_for('admin.affiliate_form', affiliate_id=a.id) }}">{{ a.name }}</a></td>
+      <td>{{ a.momo_number }} {{ a.momo_network }}{% if a.momo_name %}<br><span class="muted">{{ a.momo_name }}</span>{% endif %}</td>
+      <td class="num">{{ a.payable|money }}</td>
+      <td class="num">{{ a.on_hold|money }}</td>
+      <td>
+        {% if a.payable >= settings.min_payout * 100 %}
+        <form method="post" action="{{ url_for('admin.payout', affiliate_id=a.id) }}" class="inline-form">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <input name="momo_reference" placeholder="MoMo transaction ID" required>
+          <button class="button small" type="submit">Paid</button>
+        </form>
+        {% else %}<span class="muted">Below minimum</span>{% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>Nothing is payable right now.</p>
+{% endif %}
+
+<h2>Latest paid bookings</h2>
+{% if recent %}
+<table class="apa">
+  <thead><tr><th>No.</th><th>Student</th><th>Service</th><th>Referred by</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for b in recent %}
+    <tr>
+      <td><a href="{{ url_for('admin.booking_detail', booking_id=b.id) }}">{{ b.id }}</a></td>
+      <td>{{ b.student_name }}</td>
+      <td>{{ b.service_name }}</td>
+      <td>{{ b.affiliate_name or '' }}</td>
+      <td>{{ BOOKING_STATUSES[b.status] }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>No paid bookings yet.</p>
+{% endif %}
+<p><a href="{{ url_for('admin.export_payments') }}">Download payments (CSV)</a> · <a href="{{ url_for('admin.export_commissions') }}">Download commissions (CSV)</a></p>
+{% endblock %}

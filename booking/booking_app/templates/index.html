@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <h1>Thesis support that keeps the work yours</h1>
+  <p class="lead">One to one coaching for undergraduate and postgraduate students, from choosing a topic to defending your work. Book a session, pay securely with mobile money or card, and we will confirm your time on WhatsApp.</p>
+  {% if referrer %}
+    <p class="referral-note">A friend referred you.{% if referral_discount %} You get {{ referral_discount }}% off your first payment.{% endif %}</p>
+  {% endif %}
+  <a class="button" href="{{ url_for('public.book') }}">Book a session</a>
+</section>
+
+<section id="services">
+  <h2>Services</h2>
+  <div class="cards">
+    {% for s in services %}
+    <article class="card">
+      <h3>{{ s.name }}</h3>
+      <p>{{ s.description }}</p>
+      <div class="card-foot">
+        <span class="price">{{ s.price_pesewas|money }}</span>
+        <a class="button small" href="{{ url_for('public.book', service=s.id) }}">Book</a>
+      </div>
+    </article>
+    {% else %}
+    <p>Services will be listed here soon.</p>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="how">
+  <h2>How it works</h2>
+  <ol class="steps">
+    <li><strong>Choose a service</strong> and tell us about your research and when you are free.</li>
+    <li><strong>Pay securely</strong> through Paystack with MTN MoMo, Telecel Cash, AirtelTigo Money or a card.</li>
+    <li><strong>We confirm</strong> your session time on WhatsApp within one working day.</li>
+  </ol>
+  <p class="muted">We coach, explain and give feedback. We do not write theses or assignments for students, and the work you submit must be your own.</p>
+</section>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Affiliates{% endblock %}
+{% block content %}
+<h1>Affiliates</h1>
+<p><a class="button small" href="{{ url_for('admin.affiliate_form') }}">Add an affiliate</a></p>
+<p class="muted">Current rates: {{ settings.first_rate }}% on a referred student's first booking, {{ settings.repeat_rate }}% on later bookings for {{ settings.repeat_months }} months. Share the <a href="{{ url_for('public.affiliate_info') }}">affiliate terms</a> with anyone who joins.</p>
+{% if rows %}
+<table class="apa">
+  <thead><tr><th>Name</th><th>Link</th><th class="num">Clicks</th><th class="num">Students</th><th class="num">Payable</th><th class="num">On hold</th><th class="num">Paid out</th></tr></thead>
+  <tbody>
+  {% for a in rows %}
+    <tr {% if not a.active %}class="inactive"{% endif %}>
+      <td><a href="{{ url_for('admin.affiliate_form', affiliate_id=a.id) }}">{{ a.name }}</a>{% if not a.active %} <span class="muted">(inactive)</span>{% endif %}</td>
+      <td><input class="copy" readonly value="{{ base_url }}/r/{{ a.code }}" onclick="this.select()"></td>
+      <td class="num">{{ a.clicks }}</td>
+      <td class="num">{{ a.students_paid }} of {{ a.students_referred }}</td>
+      <td class="num">{{ a.payable|money }}</td>
+      <td class="num">{{ a.on_hold|money }}</td>
+      <td class="num">{{ a.paid_out|money }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="muted">Students shows how many referred students have paid, out of all who started a booking through the link.</p>
+{% else %}
+<p>No affiliates yet.</p>
+{% endif %}
+{% endblock %}

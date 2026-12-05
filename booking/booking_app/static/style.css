@@ -1,0 +1,113 @@
+:root {
+  --ink: #1d2433;
+  --muted: #5d6677;
+  --line: #d9dde5;
+  --bg: #f6f7f9;
+  --panel: #ffffff;
+  --brand: #0f5c4d;
+  --brand-dark: #0a4439;
+  --accent: #e8f3f0;
+  --error: #a32020;
+  --error-bg: #fbeaea;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  line-height: 1.55;
+}
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+main.wrap { padding-top: 28px; padding-bottom: 48px; min-height: 70vh; }
+a { color: var(--brand); }
+h1 { font-size: 1.8rem; line-height: 1.25; margin: 0 0 16px; }
+h2 { font-size: 1.25rem; margin: 32px 0 12px; }
+h3 { font-size: 1.05rem; margin: 0 0 8px; }
+.muted { color: var(--muted); font-size: 0.93rem; }
+
+.site-header { background: var(--panel); border-bottom: 1px solid var(--line); }
+.header-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; flex-wrap: wrap; }
+.brand { font-weight: 700; font-size: 1.1rem; color: var(--ink); text-decoration: none; }
+nav { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+nav a { text-decoration: none; color: var(--ink); }
+nav a.nav-cta { color: var(--brand); font-weight: 600; }
+.site-footer { border-top: 1px solid var(--line); background: var(--panel); color: var(--muted); font-size: 0.9rem; padding: 18px 0; }
+.site-footer p { margin: 4px 0; }
+
+.button {
+  display: inline-block; background: var(--brand); color: #fff; border: 0; border-radius: 8px;
+  padding: 12px 22px; font-size: 1rem; font-weight: 600; text-decoration: none; cursor: pointer;
+}
+.button:hover { background: var(--brand-dark); }
+.button.small { padding: 7px 14px; font-size: 0.92rem; }
+.linklike { background: none; border: 0; padding: 0; color: var(--brand); cursor: pointer; font: inherit; text-decoration: underline; }
+form.inline { display: inline; }
+
+.hero { padding: 24px 0 8px; max-width: 720px; }
+.hero h1 { font-size: 2.1rem; }
+.lead { font-size: 1.1rem; color: var(--muted); }
+.referral-note { background: var(--accent); border-left: 4px solid var(--brand); padding: 10px 14px; border-radius: 4px; }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: flex; flex-direction: column; }
+.card p { flex: 1; color: var(--muted); margin: 0 0 14px; }
+.card-foot { display: flex; justify-content: space-between; align-items: center; }
+.price { font-weight: 700; white-space: nowrap; }
+.price.big { font-size: 1.6rem; margin: 8px 0 16px; }
+.steps { padding-left: 20px; }
+.steps li { margin-bottom: 8px; }
+
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; margin-bottom: 18px; }
+.panel h2:first-child { margin-top: 0; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+@media (max-width: 760px) { .two-col { grid-template-columns: 1fr; } }
+.pre { white-space: pre-wrap; }
+.ok-text { color: var(--brand); font-weight: 600; }
+
+.flash { padding: 10px 14px; border-radius: 6px; margin-bottom: 16px; background: var(--accent); }
+.flash-error { background: var(--error-bg); color: var(--error); }
+
+.form { max-width: 640px; }
+.form.narrow { max-width: 360px; }
+.form fieldset { border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px 6px; margin: 0 0 18px; background: var(--panel); }
+.form legend { font-weight: 700; padding: 0 6px; }
+.form label { display: block; margin-bottom: 14px; font-weight: 600; font-size: 0.95rem; }
+.form small { display: block; font-weight: 400; color: var(--muted); margin-top: 4px; }
+input, select, textarea {
+  display: block; width: 100%; margin-top: 5px; padding: 10px 12px; font: inherit; font-weight: 400;
+  border: 1px solid #c3c9d4; border-radius: 6px; background: #fff; color: var(--ink);
+}
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--brand); outline-offset: 0; border-color: var(--brand); }
+.form label.choice, label.choice { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; }
+label.choice input { width: auto; margin-top: 5px; flex: none; }
+.choice + .choice { border-top: 1px solid var(--line); padding-top: 12px; }
+.agree { margin: 8px 0 20px; }
+.inline-fields { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+.inline-fields label { margin-bottom: 0; flex: 1 1 160px; }
+.inline-fields label.choice { flex: 0 0 auto; align-self: center; }
+.service-form { max-width: none; }
+.filters { display: flex; gap: 16px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
+.filters select { width: auto; margin: 0; }
+.inline-form { display: flex; gap: 6px; }
+.inline-form input { margin: 0; padding: 6px 8px; min-width: 150px; }
+input.copy { font-size: 0.85rem; padding: 5px 8px; margin: 0; min-width: 220px; background: var(--bg); }
+input.copy.wide { display: inline-block; width: auto; min-width: 340px; }
+
+/* APA 7 style tables: rule above, rule below the header, rule at the bottom, no vertical lines. */
+table.apa { width: 100%; border-collapse: collapse; background: var(--panel); margin: 8px 0 18px; font-size: 0.94rem; }
+table.apa thead tr { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); }
+table.apa tbody tr:last-child { border-bottom: 2px solid var(--ink); }
+table.apa th { text-align: left; font-weight: 600; padding: 8px 10px; }
+table.apa td { padding: 8px 10px; vertical-align: top; }
+table.apa .num { text-align: right; white-space: nowrap; }
+table.apa tr.inactive td { color: var(--muted); }
+@media (max-width: 760px) { table.apa { display: block; overflow-x: auto; } }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+.stat { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.stat-num { display: block; font-size: 1.5rem; font-weight: 700; }
+.stat-label { color: var(--muted); font-size: 0.9rem; }
+
+.prose { max-width: 720px; }
+.prose h2 { margin-top: 26px; }

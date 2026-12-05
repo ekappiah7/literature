@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<h1>Referral settings</h1>
+<p class="muted">These rules appear on the public affiliate terms page. Changes apply to payments from now on; commissions already earned keep their rates.</p>
+<form method="post" class="form">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  {% for key, label, low, high in fields %}
+    <label>{{ label }}<input name="{{ key }}" type="number" step="any" min="{{ low }}" max="{{ high }}" required value="{{ settings[key] }}"></label>
+  {% endfor %}
+  <button class="button" type="submit">Save settings</button>
+</form>
+{% endblock %}

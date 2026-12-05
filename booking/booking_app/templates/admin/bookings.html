@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Bookings{% endblock %}
+{% block content %}
+<h1>Bookings</h1>
+<form method="get" class="filters">
+  <select name="status" onchange="this.form.submit()">
+    <option value="">All paid bookings</option>
+    {% for key, label in BOOKING_STATUSES.items() %}
+      <option value="{{ key }}" {% if status == key %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <label class="choice"><input type="checkbox" name="unpaid" value="1" {% if show_unpaid %}checked{% endif %} onchange="this.form.submit()"> Include unpaid</label>
+</form>
+{% if rows %}
+<table class="apa">
+  <thead><tr><th>No.</th><th>Booked</th><th>Student</th><th>Service</th><th>Preferred</th><th class="num">Paid</th><th>Referred by</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for b in rows %}
+    <tr>
+      <td><a href="{{ url_for('admin.booking_detail', booking_id=b.id) }}">{{ b.id }}</a></td>
+      <td>{{ b.created_at|day }}</td>
+      <td>{{ b.student_name }}<br><span class="muted">{{ b.student_phone }}</span></td>
+      <td>{{ b.service_name }}</td>
+      <td>{{ b.preferred_date }}<br><span class="muted">{{ b.preferred_time }}</span></td>
+      <td class="num">{{ b.paid_total|money }}</td>
+      <td>{{ b.affiliate_name or '' }}</td>
+      <td>{{ BOOKING_STATUSES[b.status] }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>No bookings match.</p>
+{% endif %}
+{% endblock %}

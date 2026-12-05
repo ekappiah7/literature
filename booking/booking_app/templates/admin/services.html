@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Services{% endblock %}
+{% block content %}
+<h1>Services</h1>
+<p class="muted">The starting services and prices are placeholders. Change them to your own before you share any links. Price changes apply to new bookings only.</p>
+{% for s in rows %}
+<form method="post" class="panel form service-form">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <input type="hidden" name="id" value="{{ s.id }}">
+  <label>Name<input name="name" required value="{{ s.name }}"></label>
+  <label>Description<textarea name="description" rows="2">{{ s.description }}</textarea></label>
+  <div class="inline-fields">
+    <label>Price (GHS)<input name="price" inputmode="decimal" required value="{{ '%.2f'|format(s.price_pesewas / 100) }}"></label>
+    <label>Order<input name="sort" type="number" value="{{ s.sort }}"></label>
+    <label class="choice"><input type="checkbox" name="active" value="1" {% if s.active %}checked{% endif %}> Shown to students</label>
+    <button class="button small" type="submit">Save</button>
+  </div>
+</form>
+{% endfor %}
+
+<h2>Add a service</h2>
+<form method="post" class="panel form service-form">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <label>Name<input name="name" required></label>
+  <label>Description<textarea name="description" rows="2"></textarea></label>
+  <div class="inline-fields">
+    <label>Price (GHS)<input name="price" inputmode="decimal" required></label>
+    <label>Order<input name="sort" type="number" value="{{ rows|length }}"></label>
+    <label class="choice"><input type="checkbox" name="active" value="1" checked> Shown to students</label>
+    <button class="button small" type="submit">Add</button>
+  </div>
+</form>
+{% endblock %}
