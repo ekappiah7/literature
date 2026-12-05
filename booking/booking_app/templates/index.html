@@ -31,8 +31,13 @@
       <span class="card-num">{{ '%02d' % loop.index }}</span>
       <h3>{{ s.name }}</h3>
       <p>{{ s.description }}</p>
+      <dl class="level-prices">
+        <dt>Diploma or bachelor's</dt><dd>{{ s.price_pesewas|money }}</dd>
+        <dt>Master's</dt><dd>{{ (s.price_masters_pesewas or s.price_pesewas)|money }}</dd>
+        <dt>PhD</dt><dd>{{ (s.price_phd_pesewas or s.price_pesewas)|money }}</dd>
+      </dl>
       <div class="card-foot">
-        <span class="price">{{ s.price_pesewas|money }}</span>
+        <span class="part-note">{% if s.part_pay %}Pay {{ settings.first_part_percent }}% now, the rest later{% else %}Paid in full before sessions{% endif %}</span>
         <a class="button tiny" href="{{ url_for('public.book', service=s.id) }}">Book</a>
       </div>
     </article>

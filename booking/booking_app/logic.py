@@ -32,6 +32,26 @@ BOOKING_STATUSES = {
 }
 TIME_SLOTS = ["Morning (8am to 12pm)", "Afternoon (12pm to 4pm)", "Evening (4pm to 8pm)"]
 MODES = ["Online (Zoom, Google Meet or WhatsApp call)", "In person"]
+LEVELS = {"ug": "Diploma or bachelor's", "masters": "Master's", "phd": "PhD"}
+
+
+def price_for(service, level):
+    """Full price of a service at a level. A level price of 0 falls back to the base price."""
+    base = service["price_pesewas"]
+    if level == "masters":
+        return service["price_masters_pesewas"] or base
+    if level == "phd":
+        return service["price_phd_pesewas"] or base
+    return base
+
+
+def first_part_amount(service, total, settings):
+    """What is paid up front: the whole price, or the first part for services paid in two parts."""
+    if not service["part_pay"]:
+        return total
+    percent = float(settings.get("first_part_percent", 50) or 50)
+    percent = min(max(percent, 1), 100)
+    return int(round(total * percent / 100))
 MOMO_NETWORKS = ["MTN MoMo", "Telecel Cash", "AirtelTigo Money"]
 
 
@@ -146,7 +166,7 @@ def new_reference(payment_id):
 
 
 def create_booking(db, *, service_id, name, email, phone, institution, programme,
-                   topic, notes, preferred_date, preferred_time, mode, ref_code, now=None):
+                   topic, notes, preferred_date, preferred_time, mode, ref_code, level="ug", now=None):
     """Create the student (if new), the booking and its first payment.
 
     Returns (booking_id, payment_row).
@@ -165,6 +185,8 @@ def create_booking(db, *, service_id, name, email, phone, institution, programme
     ).fetchone()
     if not service:
         raise BookingError("Please choose a service.")
+    if level not in LEVELS:
+        raise BookingError("Please choose your level of study.")
 
     settings = get_settings(db)
     affiliate = affiliate_by_code(db, ref_code)
@@ -204,19 +226,24 @@ def create_booking(db, *, service_id, name, email, phone, institution, programme
 
     cur = db.execute(
         "INSERT INTO bookings (student_id, service_id, service_name, affiliate_id, ref_code_used,"
-        " preferred_date, preferred_time, mode, topic, notes, created_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        " preferred_date, preferred_time, mode, topic, notes, created_at, level, price_pesewas)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (student_id, service["id"], service["name"], referred_by, clean_code(ref_code),
-         preferred_date, preferred_time, mode, topic.strip(), notes.strip(), iso(now)),
+         preferred_date, preferred_time, mode, topic.strip(), notes.strip(), iso(now),
+         level, price_for(service, level)),
     )
     booking_id = cur.lastrowid
 
-    amount = service["price_pesewas"]
+    total = price_for(service, level)
+    amount = first_part_amount(service, total, settings)
+    description = f"{service['name']} ({LEVELS[level]})"
+    if amount < total:
+        description += f", first part ({fmt_money(amount)} of {fmt_money(total)})"
     discount = 0
     rate = float(settings.get("referral_discount", 0) or 0)
     if referred_by is not None and first_paid_at is None and rate > 0:
         discount = int(amount * rate / 100)
-    payment = add_payment(db, booking_id, amount - discount, service["name"], discount=discount, now=now)
+    payment = add_payment(db, booking_id, amount - discount, description, discount=discount, now=now)
     db.commit()
     return booking_id, payment
 
@@ -229,6 +256,30 @@ def add_payment(db, booking_id, amount_pesewas, description, discount=0, now=Non
         (booking_id, secrets.token_urlsafe(16), description.strip(), amount_pesewas, discount, iso(now)),
     )
     return db.execute("SELECT * FROM payments WHERE id = ?", (cur.lastrowid,)).fetchone()
+
+
+def booking_totals(db, booking):
+    """Price, what is paid, what is already requested but unpaid, and what is left to request.
+    Referral discounts count towards the price, because they were taken off what the student paid."""
+    rows = db.execute("SELECT status, amount_pesewas, discount_pesewas FROM payments WHERE booking_id = ?",
+                      (booking["id"],)).fetchall()
+    paid = sum(r["amount_pesewas"] + r["discount_pesewas"] for r in rows if r["status"] == "success")
+    requested = sum(r["amount_pesewas"] + r["discount_pesewas"] for r in rows if r["status"] == "pending")
+    price = booking["price_pesewas"] or 0
+    return {"price": price, "paid": paid, "requested": requested,
+            "balance": max(price - paid - requested, 0)}
+
+
+def request_balance(db, booking, now=None):
+    """Create a payment link for whatever is left of the booking's price."""
+    totals = booking_totals(db, booking)
+    if totals["balance"] <= 0:
+        raise BookingError("Nothing is left to request on this booking.")
+    level = LEVELS.get(booking["level"], "")
+    description = f"{booking['service_name']}{f' ({level})' if level else ''}, balance"
+    payment = add_payment(db, booking["id"], totals["balance"], description, now=now)
+    db.commit()
+    return payment
 
 
 def new_attempt(db, payment_id, now=None):

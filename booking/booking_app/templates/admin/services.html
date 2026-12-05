@@ -3,7 +3,7 @@
 {% block content %}
 <div class="eyebrow">Admin</div>
 <h1>Services</h1>
-<p class="muted">The starting services and prices are placeholders. Change them to your own before you share any links. Price changes apply to new bookings only.</p>
+<p class="muted">Set a price for each level. Leave the master's or PhD price blank to use the diploma or bachelor's price. Tick "Pay in two parts" for bigger services: the student pays {{ settings.first_part_percent }}% when booking and you send the balance link from the booking page. Price changes apply to new bookings only.</p>
 {% for s in rows %}
 <form method="post" class="panel form service-form">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
@@ -11,8 +11,13 @@
   <label>Name<input name="name" required value="{{ s.name }}"></label>
   <label>Description<textarea name="description" rows="2">{{ s.description }}</textarea></label>
   <div class="inline-fields">
-    <label>Price (GHS)<input name="price" inputmode="decimal" required value="{{ '%.2f'|format(s.price_pesewas / 100) }}"></label>
+    <label>Diploma or bachelor's (GHS)<input name="price" inputmode="decimal" required value="{{ '%.2f'|format(s.price_pesewas / 100) }}"></label>
+    <label>Master's (GHS)<input name="price_masters" inputmode="decimal" value="{{ '%.2f'|format(s.price_masters_pesewas / 100) if s.price_masters_pesewas else '' }}"></label>
+    <label>PhD (GHS)<input name="price_phd" inputmode="decimal" value="{{ '%.2f'|format(s.price_phd_pesewas / 100) if s.price_phd_pesewas else '' }}"></label>
+  </div>
+  <div class="inline-fields">
     <label>Order<input name="sort" type="number" value="{{ s.sort }}"></label>
+    <label class="choice"><input type="checkbox" name="part_pay" value="1" {% if s.part_pay %}checked{% endif %}> Pay in two parts</label>
     <label class="choice"><input type="checkbox" name="active" value="1" {% if s.active %}checked{% endif %}> Shown to students</label>
     <button class="button small" type="submit">Save</button>
   </div>
@@ -25,8 +30,13 @@
   <label>Name<input name="name" required></label>
   <label>Description<textarea name="description" rows="2"></textarea></label>
   <div class="inline-fields">
-    <label>Price (GHS)<input name="price" inputmode="decimal" required></label>
+    <label>Diploma or bachelor's (GHS)<input name="price" inputmode="decimal" required></label>
+    <label>Master's (GHS)<input name="price_masters" inputmode="decimal"></label>
+    <label>PhD (GHS)<input name="price_phd" inputmode="decimal"></label>
+  </div>
+  <div class="inline-fields">
     <label>Order<input name="sort" type="number" value="{{ rows|length }}"></label>
+    <label class="choice"><input type="checkbox" name="part_pay" value="1"> Pay in two parts</label>
     <label class="choice"><input type="checkbox" name="active" value="1" checked> Shown to students</label>
     <button class="button small" type="submit">Add</button>
   </div>

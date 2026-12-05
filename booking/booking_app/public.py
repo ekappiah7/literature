@@ -91,12 +91,14 @@ def book():
                     preferred_time=request.form.get("preferred_time", ""),
                     mode=request.form.get("mode", ""),
                     ref_code=ref_code,
+                    level=request.form.get("level", ""),
                 )
             except logic.BookingError as exc:
                 error = str(exc)
             else:
                 return _start_checkout(payment)
-    return render_template("book.html", services=services, form=form, error=error,
+    return render_template("book.html", services=services, form=form, error=error, levels=logic.LEVELS,
+                           first_part_percent=logic.get_settings(db).get("first_part_percent", 50),
                            time_slots=logic.TIME_SLOTS, modes=logic.MODES, **_referral_context())
 
 

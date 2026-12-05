@@ -12,9 +12,13 @@ from booking_app.db import connect
 SECRET = "sk_test_dummy"
 
 
+# Fixed test prices, so the tests do not change when the real prices do.
+TEST_PRICES = {1: 30000, 2: 35000, 3: 40000, 4: 60000, 5: 40000, 6: 35000}
+
+
 @pytest.fixture
 def app(tmp_path):
-    return create_app({
+    app = create_app({
         "TESTING": True,
         "DATABASE_PATH": str(tmp_path / "t.db"),
         "SECRET_KEY": "test",
@@ -22,6 +26,13 @@ def app(tmp_path):
         "PAYSTACK_SECRET_KEY": SECRET,
         "BASE_URL": "http://localhost",
     })
+    conn = connect(app.config["DATABASE_PATH"])
+    for sid, price in TEST_PRICES.items():
+        conn.execute("UPDATE services SET price_pesewas = ?, price_masters_pesewas = 0, price_phd_pesewas = 0,"
+                     " part_pay = 0 WHERE id = ?", (price, sid))
+    conn.commit()
+    conn.close()
+    return app
 
 
 @pytest.fixture
@@ -38,11 +49,11 @@ def add_affiliate(db, code="KOFI23", email="kofi@example.com", phone="0241111111
     return db.execute("SELECT id FROM affiliates WHERE code = ?", (code,)).fetchone()[0]
 
 
-def book(db, email="ama@example.com", phone="0559999999", ref="KOFI23", service_id=1, now=None):
+def book(db, email="ama@example.com", phone="0559999999", ref="KOFI23", service_id=1, now=None, level="ug"):
     return logic.create_booking(
         db, service_id=service_id, name="Ama Mensah", email=email, phone=phone, institution="KsTU",
         programme="BSc", topic="t", notes="", preferred_date="", preferred_time="", mode="", ref_code=ref,
-        now=now)
+        level=level, now=now)
 
 
 def pay(db, payment, fee=600, now=None):
@@ -190,7 +201,7 @@ def test_referral_link_booking_and_webhook(app, db, monkeypatch):
 
     monkeypatch.setattr("booking_app.paystack.initialize", fake_initialize)
     token = csrf(client, "/book")
-    resp = client.post("/book", data={
+    resp = client.post("/book", data={"level": "ug",
         "_csrf": token, "service_id": "3", "name": "Ama Mensah", "email": "ama@example.com",
         "phone": "0559999999", "agree": "1"})
     assert resp.status_code == 302 and resp.headers["Location"].startswith("https://checkout.paystack.com")
@@ -358,3 +369,52 @@ def test_partner_portal_flow(app, db):
     assert f"/r/{aff['code']}" in page
     assert "A. M." in page and "Ama" not in page  # initials only
     assert client.get("/partner/profile").status_code == 200
+
+
+def test_level_prices_and_two_part_payment(db):
+    db.execute("UPDATE services SET price_pesewas = 100000, price_masters_pesewas = 200000,"
+               " price_phd_pesewas = 500000, part_pay = 1 WHERE id = 4")
+    db.execute("UPDATE services SET price_masters_pesewas = 0 WHERE id = 1")
+    db.commit()
+    # A blank master's price falls back to the base price; small services are paid in full.
+    _, p = book(db, ref="", service_id=1, level="masters")
+    assert p["amount_pesewas"] == 30000
+    # Bigger services: 50% up front, then the balance on request.
+    booking_id, p = book(db, email="kwame@example.com", phone="0201234567", ref="", service_id=4, level="phd")
+    assert p["amount_pesewas"] == 250000
+    assert "PhD" in p["description"] and "first part" in p["description"]
+    booking = db.execute("SELECT * FROM bookings WHERE id = ?", (booking_id,)).fetchone()
+    assert booking["level"] == "phd" and booking["price_pesewas"] == 500000
+    assert logic.booking_totals(db, booking)["requested"] == 250000  # first part not yet paid
+    pay(db, p)
+    balance = logic.request_balance(db, booking)
+    assert balance["amount_pesewas"] == 250000
+    with pytest.raises(logic.BookingError):
+        logic.request_balance(db, booking)
+    pay(db, balance)
+    totals = logic.booking_totals(db, booking)
+    assert totals["paid"] == 500000 and totals["balance"] == 0
+
+
+def test_level_is_required(db):
+    with pytest.raises(logic.BookingError):
+        book(db, ref="", level="")
+
+
+def test_price_update_moves_placeholder_prices_once(tmp_path):
+    from booking_app.db import SCHEMA, apply_price_update
+    conn = connect(str(tmp_path / "old.db"))
+    conn.executescript(SCHEMA)
+    from booking_app.db import migrate
+    migrate(conn)
+    conn.execute("INSERT INTO services (name, price_pesewas) VALUES ('Data analysis', 60000)")
+    conn.execute("INSERT INTO services (name, price_pesewas) VALUES ('Literature review', 99900)")
+    apply_price_update(conn)
+    rows = {r["name"]: r for r in conn.execute("SELECT * FROM services")}
+    assert rows["Data analysis"]["price_pesewas"] == 100000 and rows["Data analysis"]["part_pay"] == 1
+    assert rows["Literature review"]["price_pesewas"] == 99900  # an edited price is left alone
+    assert rows["Full package, proposal to defence"]["price_phd_pesewas"] == 1000000
+    conn.execute("UPDATE services SET price_pesewas = 12300 WHERE name = 'Data analysis'")
+    apply_price_update(conn)  # second run changes nothing
+    assert conn.execute("SELECT price_pesewas FROM services WHERE name = 'Data analysis'").fetchone()[0] == 12300
+    conn.close()

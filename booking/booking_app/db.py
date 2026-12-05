@@ -127,30 +127,42 @@ DEFAULT_SETTINGS = {
     "referral_discount": "0",    # % off a referred student's first payment
     "approve_signups": "1",      # 1: new affiliates wait for approval, 0: approved at once
     "auto_payouts": "0",         # 1: the daily payout task pays everyone due through Paystack
+    "first_part_percent": "50",  # % paid up front on services paid in two parts
 }
 
-# Starting services, matching the Thesis Support flyer. Prices are placeholders:
-# change them in Admin, Services.
+# Starting services and prices in pesewas, for Diploma or bachelor's, master's and PhD.
+# part_pay 1 means the student pays first_part_percent (50%) up front and the rest later.
+# Change any of these in Admin, Services.
 DEFAULT_SERVICES = [
     ("Topic and proposal",
      "One-on-one sessions to sharpen your topic, problem statement, objectives and "
-     "proposal structure, so you can defend every choice.", 30000),
+     "proposal structure, so you can defend every choice.", 50000, 100000, 250000, 0),
     ("Literature review",
      "How to search, organise and synthesise the literature, with feedback on your "
-     "draft review and referencing.", 35000),
+     "draft review and referencing.", 45000, 90000, 225000, 0),
     ("Methodology and design",
      "Study design, sampling, sample size, data collection tools and ethics, explained "
-     "and checked against your objectives.", 40000),
+     "and checked against your objectives.", 50000, 100000, 250000, 0),
     ("Data analysis",
      "We plan and run your analysis together in SPSS, Stata or R, so you can explain "
-     "every result at your defence.", 60000),
+     "every result at your defence.", 100000, 200000, 500000, 1),
     ("Results and discussion",
      "Feedback on presenting your findings in tables and figures and discussing them "
-     "against the literature.", 40000),
+     "against the literature.", 50000, 100000, 250000, 0),
     ("Editing and defence preparation",
      "Language and APA 7 checks with tracked comments, then a mock defence with likely "
-     "questions and feedback.", 35000),
+     "questions and feedback.", 45000, 90000, 225000, 0),
+    ("Full package, proposal to defence",
+     "Every service above, from your topic and proposal through to your defence, "
+     "for less than booking them one by one.", 200000, 400000, 1000000, 1),
 ]
+
+# The placeholder prices the site first shipped with. Services still on these
+# are moved to the real prices once (see apply_price_update).
+OLD_PLACEHOLDER_PRICES = {
+    "Topic and proposal": 30000, "Literature review": 35000, "Methodology and design": 40000,
+    "Data analysis": 60000, "Results and discussion": 40000, "Editing and defence preparation": 35000,
+}
 
 
 def connect(path):
@@ -184,6 +196,15 @@ MIGRATIONS = {
         ("recipient_code", "TEXT NOT NULL DEFAULT ''"),     # Paystack transfer recipient
         ("recipient_for", "TEXT NOT NULL DEFAULT ''"),      # MoMo details the recipient was made for
     ],
+    "services": [
+        ("price_masters_pesewas", "INTEGER NOT NULL DEFAULT 0"),  # 0 means same as price_pesewas
+        ("price_phd_pesewas", "INTEGER NOT NULL DEFAULT 0"),
+        ("part_pay", "INTEGER NOT NULL DEFAULT 0"),               # 1: pay in two parts
+    ],
+    "bookings": [
+        ("level", "TEXT NOT NULL DEFAULT ''"),                    # ug, masters, phd
+        ("price_pesewas", "INTEGER NOT NULL DEFAULT 0"),          # full agreed price
+    ],
     "payouts": [
         ("method", "TEXT NOT NULL DEFAULT 'manual'"),       # manual, paystack
         ("status", "TEXT NOT NULL DEFAULT 'paid'"),         # paid, processing, failed
@@ -212,11 +233,38 @@ def init_db(path, now):
         for key, value in DEFAULT_SETTINGS.items():
             conn.execute("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)", (key, value))
         if conn.execute("SELECT COUNT(*) FROM services").fetchone()[0] == 0:
-            for i, (name, desc, price) in enumerate(DEFAULT_SERVICES):
-                conn.execute(
-                    "INSERT INTO services (name, description, price_pesewas, sort) VALUES (?, ?, ?, ?)",
-                    (name, desc, price, i),
-                )
+            for i, row in enumerate(DEFAULT_SERVICES):
+                _insert_service(conn, row, i)
+            conn.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('price_update', '1')")
+        apply_price_update(conn)
         conn.commit()
     finally:
         conn.close()
+
+
+def _insert_service(conn, row, sort):
+    name, desc, ug, masters, phd, part = row
+    conn.execute(
+        "INSERT INTO services (name, description, price_pesewas, price_masters_pesewas, price_phd_pesewas,"
+        " part_pay, sort) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (name, desc, ug, masters, phd, part, sort),
+    )
+
+
+def apply_price_update(conn):
+    """Once only: move services still on the old placeholder prices to the real prices
+    for each level, and add the full package. Prices you already changed are left alone."""
+    if conn.execute("SELECT 1 FROM settings WHERE key = 'price_update'").fetchone():
+        return
+    for row in DEFAULT_SERVICES:
+        name, _desc, ug, masters, phd, part = row
+        found = conn.execute("SELECT id, price_pesewas FROM services WHERE name = ?", (name,)).fetchone()
+        if found is None:
+            if name not in OLD_PLACEHOLDER_PRICES:
+                last = conn.execute("SELECT COALESCE(MAX(sort), 0) FROM services").fetchone()[0]
+                _insert_service(conn, row, last + 1)
+        elif found["price_pesewas"] == OLD_PLACEHOLDER_PRICES.get(name):
+            conn.execute(
+                "UPDATE services SET price_pesewas = ?, price_masters_pesewas = ?, price_phd_pesewas = ?,"
+                " part_pay = ? WHERE id = ?", (ug, masters, phd, part, found["id"]))
+    conn.execute("INSERT INTO settings (key, value) VALUES ('price_update', '1')")

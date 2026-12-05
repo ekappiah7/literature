@@ -179,6 +179,13 @@ form.inline { display: inline; }
 .card p { flex: 1; color: var(--text-secondary); margin: 0; }
 .card-foot { display: flex; justify-content: space-between; align-items: center; padding-top: 14px; border-top: 1px solid var(--line-subtle); margin-top: 6px; }
 .price { font-family: var(--font-mono); font-weight: 600; white-space: nowrap; color: var(--text-emphasis); }
+.level-prices { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 10px 0 4px; font-size: 14px; }
+.level-prices dt { color: var(--text-secondary); }
+.level-prices dd { margin: 0; font-family: var(--font-mono); font-weight: 600; color: var(--text-emphasis); text-align: right; }
+.part-note { font-size: 13px; color: var(--text-secondary); }
+.choice .part-note { display: block; margin-top: 2px; }
+.level-pick { display: flex; flex-wrap: wrap; gap: 10px 26px; }
+.form fieldset .level-pick label.choice + label.choice { border-top: 0; padding-top: 0; }
 .price.big { font-size: 34px; display: block; margin: 6px 0 18px; }
 
 .steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 32px; }

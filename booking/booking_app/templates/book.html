@@ -17,11 +17,25 @@
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 
   <fieldset>
+    <legend>Your level of study</legend>
+    {% set chosen_level = form.get('level', 'ug') or 'ug' %}
+    <div class="level-pick">
+    {% for key, label in levels.items() %}
+      <label class="choice"><input type="radio" name="level" value="{{ key }}" required {% if chosen_level == key %}checked{% endif %}> <span>{{ label }}</span></label>
+    {% endfor %}
+    </div>
+    <small class="muted">Diploma includes HND. Master's includes MPhil, MSc, MA and MBA.</small>
+  </fieldset>
+
+  <fieldset>
     <legend>Service</legend>
     {% for s in services %}
+    {% set p_ug = s.price_pesewas %}{% set p_ms = s.price_masters_pesewas or s.price_pesewas %}{% set p_phd = s.price_phd_pesewas or s.price_pesewas %}
     <label class="choice">
       <input type="radio" name="service_id" value="{{ s.id }}" required {% if form.get('service_id')|string == s.id|string %}checked{% endif %}>
-      <span><strong>{{ s.name }}</strong> · <span class="price">{{ s.price_pesewas|money }}</span><span class="desc">{{ s.description }}</span></span>
+      <span><strong>{{ s.name }}</strong> · <span class="price" data-ug="{{ p_ug|money }}" data-masters="{{ p_ms|money }}" data-phd="{{ p_phd|money }}">{{ {'ug': p_ug, 'masters': p_ms, 'phd': p_phd}[chosen_level]|money }}</span>
+        {% if s.part_pay %}<span class="part-note">Pay {{ first_part_percent }}% now, the rest later</span>{% endif %}
+        <span class="desc">{{ s.description }}</span></span>
     </label>
     {% endfor %}
   </fieldset>
@@ -64,4 +78,11 @@
   <button class="button" type="submit">Continue to payment</button>
 </form>
 {% include "_institutions.html" %}
+<script>
+  document.querySelectorAll('input[name="level"]').forEach(function (r) {
+    r.addEventListener('change', function () {
+      document.querySelectorAll('.price[data-ug]').forEach(function (p) { p.textContent = p.dataset[r.value]; });
+    });
+  });
+</script>
 {% endblock %}

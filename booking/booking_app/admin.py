@@ -164,6 +164,9 @@ def booking_detail(booking_id):
                 logic.add_payment(db, booking_id, amount, desc)
                 db.commit()
                 flash("Payment request created. Copy its link below and send it to the student.", "ok")
+            elif action == "request_balance":
+                logic.request_balance(db, booking)
+                flash("Balance payment link created. Copy it below and send it to the student.", "ok")
             elif action == "refund":
                 flash(logic.refund_payment(db, request.form.get("payment_id", type=int)), "ok")
             elif action == "cancel_payment":
@@ -189,7 +192,8 @@ def booking_detail(booking_id):
            FROM payments p LEFT JOIN commissions c ON c.payment_id = p.id
            WHERE p.booking_id = ? ORDER BY p.id""", (booking_id,)).fetchall()
     return render_template("admin/booking.html", booking=booking, student=student, affiliate=affiliate,
-                           payments=payments, base_url=_base_url())
+                           payments=payments, base_url=_base_url(), totals=logic.booking_totals(db, booking),
+                           level_label=logic.LEVELS.get(booking["level"], ""))
 
 
 # Affiliates
@@ -305,21 +309,30 @@ def services():
             if not name:
                 raise logic.BookingError("Enter a service name.")
             price = logic.cedis_to_pesewas(request.form.get("price", ""))
-            values = (name, request.form.get("description", "").strip(), price,
+            masters = _optional_price(request.form.get("price_masters", ""))
+            phd = _optional_price(request.form.get("price_phd", ""))
+            values = (name, request.form.get("description", "").strip(), price, masters, phd,
+                      1 if request.form.get("part_pay") else 0,
                       1 if request.form.get("active") else 0, request.form.get("sort", 0, type=int))
             if service_id:
-                db.execute("UPDATE services SET name = ?, description = ?, price_pesewas = ?, active = ?, sort = ?"
+                db.execute("UPDATE services SET name = ?, description = ?, price_pesewas = ?,"
+                           " price_masters_pesewas = ?, price_phd_pesewas = ?, part_pay = ?, active = ?, sort = ?"
                            " WHERE id = ?", values + (service_id,))
             else:
-                db.execute("INSERT INTO services (name, description, price_pesewas, active, sort)"
-                           " VALUES (?, ?, ?, ?, ?)", values)
+                db.execute("INSERT INTO services (name, description, price_pesewas, price_masters_pesewas,"
+                           " price_phd_pesewas, part_pay, active, sort) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", values)
             db.commit()
             flash("Service saved.", "ok")
         except logic.BookingError as exc:
             flash(str(exc), "error")
         return redirect(url_for("admin.services"))
     rows = db.execute("SELECT * FROM services ORDER BY sort, id").fetchall()
-    return render_template("admin/services.html", rows=rows)
+    return render_template("admin/services.html", rows=rows, settings=logic.get_settings(db))
+
+
+def _optional_price(text):
+    """A blank level price means the same as the base price, stored as 0."""
+    return logic.cedis_to_pesewas(text) if (text or "").strip() else 0
 
 
 # Settings
@@ -335,6 +348,7 @@ SETTING_FIELDS = [
     ("referral_discount", "Discount for a referred student's first payment (%), 0 for none", 0, 50),
     ("approve_signups", "New affiliates need your approval before their link works (1 yes, 0 no)", 0, 1),
     ("auto_payouts", "Pay everyone due through Paystack automatically on payout day (1 yes, 0 no)", 0, 1),
+    ("first_part_percent", "Share of the price paid up front on services paid in two parts (%)", 1, 100),
 ]
 
 

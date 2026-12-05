@@ -3,6 +3,7 @@
 {% block content %}
 <div class="eyebrow">Booking</div>
 <h1>Booking {{ booking.id }}: {{ booking.service_name }}</h1>
+{% if level_label %}<p class="muted">Level: {{ level_label }}</p>{% endif %}
 
 <div class="two-col">
   <div class="panel">
@@ -74,6 +75,21 @@
   {% endfor %}
   </tbody>
 </table>
+
+{% if totals.price %}
+<table class="apa">
+  <thead><tr><th>Price</th><th class="num">Paid</th><th class="num">Requested, not yet paid</th><th class="num">Left to request</th></tr></thead>
+  <tbody><tr><td>{{ totals.price|money }}</td><td class="num">{{ totals.paid|money }}</td><td class="num">{{ totals.requested|money }}</td><td class="num">{{ totals.balance|money }}</td></tr></tbody>
+</table>
+{% if totals.balance %}
+<form method="post" class="inline">
+  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+  <input type="hidden" name="action" value="request_balance">
+  <button class="button small" type="submit">Create balance link for {{ totals.balance|money }}</button>
+</form>
+<p class="muted">Send this before the second part of the work starts.</p>
+{% endif %}
+{% endif %}
 
 <div class="panel">
   <h2>Request another payment</h2>

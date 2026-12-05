@@ -19,7 +19,7 @@ What you do in the admin pages (yoursite/admin)
 Dashboard: money received, open bookings, applications waiting for review, and who is owed commission. Pay an affiliate with one click through Paystack (Send by Paystack, or Pay everyone due), or send the MoMo yourself and record its transaction ID.
 Bookings: every paid booking, with the student's details and a WhatsApp button. Change the status as the work progresses. To take a part payment, enter an amount under Request another payment and send the student the link it creates.
 Affiliates: approve or decline applications, add people, copy their links, create password links, and see clicks, referred students and what each has earned and been paid.
-Services: the starting services and prices are placeholders. Replace them with your own before sharing any links.
+Services: each service has a price for diploma or bachelor's, master's and PhD students, and the student picks their level when booking. Services marked "Pay in two parts" (Data analysis and the full package to start with) take 50% at booking; open the booking in Admin and press "Create balance link" for the rest. Change prices, levels and the up-front share in Admin, Services and Admin, Settings.
 Settings: commission rates, hold period, minimum payout, payout day, an optional discount for referred students, whether sign-ups need approval, and whether payouts run automatically.
 Payments and commissions can be downloaded as CSV files for your records.
 
