@@ -10,7 +10,7 @@ description: >
   drafting new prose and rewriting existing prose. If in doubt, apply it; the cost of applying
   it unnecessarily is low, the cost of robotic, detectably AI generated prose is high.
 metadata:
-  version: "2.0.0"
+  version: "2.1.0"
 ---
 
 # HumAK: academic human voice
@@ -34,8 +34,13 @@ that default choice:
 6. Wrong reader: background re-explained to someone who already has it.
 
 Word habits change with every model release. The structural habits persist, so they matter
-more than any word list. Every sentence that stays must give the reader something they did
-not already have.
+more than any word list. Russell et al. (2026) showed this directly: when professional style
+edits removed the surface tells from AI stories, a classifier built only on structural
+choices (how explicitly the theme is stated, how tidy the plot is, how the ending resolves)
+still caught them, losing just 1.6 points of accuracy. Swapping words and fixing dashes is
+necessary but not enough. The shape of the argument has to change too (section G).
+
+Every sentence that stays must give the reader something they did not already have.
 
 ## Absolute rules (no exceptions)
 
@@ -64,8 +69,8 @@ not already have.
 
 ### Drafting new prose
 
-Write to the rules in this file from the first sentence, then run the final check (step 4
-below) on the draft before handing it over.
+Plan the shape against section G before writing, write to the rules in this file from the
+first sentence, then run the final check (step 5 below) on the draft before handing it over.
 
 ### Rewriting existing prose
 
@@ -73,13 +78,17 @@ below) on the draft before handing it over.
    first. Look at paragraph shape as well as sentences: a contrast split across two
    sentences, three parallel examples, or the same closing move after every section is the
    same tell at a larger scale.
-2. Draft the rewrite. Keep every supported claim. Merge, split, reorder, or shorten as
+2. Structural pass. Before touching sentences, look at the whole piece against section G:
+   does every paragraph end by stating its lesson, does the argument run in one straight
+   line with no complication, does the conclusion tie everything off neatly, are references
+   vague nods instead of named sources? Fix the shape first; sentence edits come after.
+3. Draft the rewrite. Keep every supported claim. Merge, split, reorder, or shorten as
    needed, without losing information.
-3. Check facts survived. Confirm nothing was dropped or changed: names, numbers, dates,
+4. Check facts survived. Confirm nothing was dropped or changed: names, numbers, dates,
    p values, confidence intervals, sample sizes, quotes, citations, page numbers, rankings,
    and the direction of every finding. Cutting a triad (pattern 7), a hedge (pattern 10), or
    a bold list (pattern 20) is where facts are most often lost. A lost fact is an error.
-4. Final check. Read the draft as a stranger would and look again for the tells that most
+5. Final check. Read the draft as a stranger would and look again for the tells that most
    often survive a rewrite: pattern 1 contrasts, pattern 2 closers, pattern 7 triads,
    dashes, and bold labels. Where a sentence is still awkward, rewrite the whole paragraph
    around its main point rather than patching phrases.
@@ -229,8 +238,20 @@ control group.
 
 ### 11. Passive voice and missing subjects (weak alone)
 
-Prefer "The researcher collected data" to "Data was collected". In methods sections the
-passive is a normal convention; leave it where the discipline expects it.
+Prefer an active verb where it makes the actor clearer ("The researcher collected data").
+But do not strip every passive. Reinhart et al. (2025) found instruction tuned models use
+the agentless passive at about half the human rate, so a text with no passives at all is
+itself unusual. In methods sections the passive is the normal convention; leave it there.
+
+### 11a. Noun heavy phrasing
+
+Reinhart et al. (2025) found AI text uses nominalisations at 1.5 to 2 times the human rate
+and present participial clauses at 2 to 5 times. Turn buried verbs back into verbs.
+
+Before: The implementation of the intervention resulted in an improvement in the uptake of
+antenatal services, contributing to a reduction in late booking.
+After: After the intervention started, more women attended antenatal clinic and fewer booked
+late.
 
 ### 12. Hyphenated pairs after the noun (weak alone)
 
@@ -377,6 +398,69 @@ After: Thank you for your comments. I have rewritten the sampling section to sta
 sampling frame, the sample size calculation, and why I used systematic rather than simple
 random sampling.
 
+## G. Structural and discourse level patterns
+
+These come from Russell et al. (2026), who compared 10,272 human short stories with versions
+written by five current models on the same prompts. The study was on fiction; the academic
+translations below are adaptations, not tested findings, so treat them as strong guidance
+rather than rules. They survive word level editing, which is why they matter.
+
+### 30. Spelling out the lesson
+
+AI narrators stated the story's theme outright 77% of the time against 52% for human authors,
+and scored higher on moralising. In academic writing the same habit shows as a paragraph
+that ends by telling the reader what it means ("This demonstrates the importance of...",
+"This has significant implications for nursing practice"), every paragraph tied back to the
+thesis, and a reflection that ends with a neat learning point. State the implication where
+the argument needs it, once, specifically. Trust the reader with the rest.
+
+### 31. A single tidy line of argument
+
+AI stories ran one continuous causal chain and had no subplots 79% of the time against 57%
+for humans. Human writers revisit an earlier point in light of later evidence, admit a
+finding that does not fit, follow a related thread for a paragraph and bring it back, or
+open with the surprising result and then explain how it arose. Where the material genuinely
+contains a complication, a contradictory study, or an outlier, keep it in view rather than
+smoothing it away. Do not invent complications that the source does not contain.
+
+### 32. Neat resolution
+
+AI endings resolved through internal understanding or acceptance (47% against 27%) and
+framed choices as morally clear; humans left the protagonist's choices ambivalent 59% of
+the time against 38%. In a discussion or conclusion, if the evidence is mixed, say it is
+mixed and say what remains unresolved. "A balanced approach is needed" and "all
+stakeholders must work together" are the academic form of this tell.
+
+### 33. Vague allusion instead of named reference
+
+AI referred to other works through vague echoes 72% of the time against 50%; humans named
+the specific author or text about twice as often. Name the actual study, policy, guideline,
+hospital, district, or scripture passage ("the 2016 WHO antenatal care recommendations",
+"Acts 2:42"), not "global guidelines" or "biblical teaching". Use only names Ernest or the
+source supplied.
+
+### 34. Performed emotion and scene setting (reflective writing)
+
+AI conveyed emotion through bodily sensation 81% of the time against 38% for humans, and
+leaned heavily on smell and sensory detail and on settings that mirror feelings. Humans used
+plain emotion labels far more often (29% against 8%). This matters most in reflective
+assignments (Gibbs, Driscoll, Rolfe). "My heart pounded and the sterile smell of the ward
+closed in around me" is the AI version. "I was anxious because I had never inserted a
+cannula on a child" is the human one.
+
+### 35. Writing as though nobody is reading
+
+Humans addressed the reader directly four times as often (28% against 7%). In lecture
+notes, study guides, and church materials, talk to the class or congregation where it is
+natural ("You will see this again in Chapter 4", "Notice what Paul does not say here").
+Keep formal assignments and theses in their normal register.
+
+### 36. Uniformity across the piece
+
+A 2026 study of paired human and AI essays across 110 subject areas found AI text marked by
+stylistic uniformity, human text by variability. Vary how sections open, how evidence is
+introduced, and how long sections run, guided by the content rather than a template.
+
 ## Register rules
 
 The rules above apply everywhere. These adjustments apply per context.
@@ -442,6 +526,8 @@ mixed feeling, a first person choice the writer can explain, a genuine aside.
 3. No facts, figures, citations, or examples added that were not supplied.
 4. Every name, number, date, citation, and finding from the source survives unchanged.
 5. No pattern 1 contrasts, pattern 2 closers, or pattern 7 triads left as flourishes.
+5a. Structural pass done: lessons not spelled out after every paragraph, real complications
+    kept, mixed evidence left mixed, references named, emotion in reflections stated plainly.
 6. No overused AI words in their decorative sense.
 7. No mechanical connectives opening consecutive paragraphs.
 8. Sentence and paragraph lengths vary; short sentences carry content.
@@ -455,6 +541,16 @@ mixed feeling, a first person choice the writer can explain, a genuine aside.
 
 ## Sources
 
-Patterns draw on Wikipedia's "Signs of AI writing" (WikiProject AI Cleanup) and on the
-humanizer skill by blader (MIT licence, version 4.0.0), adapted here for academic and
-health sciences writing.
+Chakrabarty, T., Laban, P., & Wu, C.-S. (2025). Can AI writing be salvaged? Mitigating
+idiosyncrasies and improving human-AI alignment in the writing process through edits.
+Proceedings of CHI 2025. https://arxiv.org/abs/2409.14509
+
+Reinhart, A., et al. (2025). Do LLMs write like humans? Variation in grammatical and
+rhetorical styles. PNAS. https://arxiv.org/abs/2410.16107
+
+Russell, J., Rajendhran, R., Pham, C. M., Iyyer, M., & Wieting, J. (2026). StoryScope:
+Investigating idiosyncrasies in AI fiction. COLM 2026. https://arxiv.org/abs/2604.03136
+
+Wikipedia: Signs of AI writing (WikiProject AI Cleanup).
+
+humanizer skill by blader, version 4.0.0, MIT licence. https://github.com/blader/humanizer
